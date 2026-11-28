@@ -557,6 +557,171 @@
         min-width: 0;
       }
 
+      .rv-dialog {
+        width: min(100%, 52rem);
+        max-height: min(92dvh, 58rem);
+        overflow-x: hidden;
+        overflow-y: auto;
+        color: var(--ink-900);
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: var(--radius-card);
+        box-shadow: var(--shadow-float);
+      }
+
+      .rv-card {
+        min-width: 0;
+        border: 1px solid var(--line);
+        border-radius: 1rem;
+        background: var(--surface);
+      }
+
+      .rv-profile-card {
+        overflow: hidden;
+      }
+
+      .rv-rating-button,
+      .rv-criterion-dot {
+        min-width: 44px;
+        min-height: 44px;
+      }
+
+      .rv-rating-button[aria-checked="true"],
+      .rv-criterion-dot[aria-checked="true"] {
+        color: var(--eco-700);
+        background: var(--eco-50);
+        border-color: var(--eco-600);
+      }
+
+      .rv-rating-button[aria-checked="true"] {
+        animation: rv-star-bounce 360ms ease-out;
+      }
+
+      .rv-score-value {
+        animation: rv-score-in 500ms var(--ease-smooth) both;
+      }
+
+      .rv-score-ring {
+        position: relative;
+        display: grid;
+        width: 5.5rem;
+        aspect-ratio: 1;
+        place-items: center;
+        flex: 0 0 auto;
+        border-radius: 50%;
+        background: conic-gradient(var(--eco-600) var(--rv-score), var(--surface-muted) 0);
+      }
+
+      .rv-score-ring::before {
+        position: absolute;
+        inset: 0.45rem;
+        content: "";
+        border-radius: inherit;
+        background: var(--surface);
+      }
+
+      .rv-score-ring > span {
+        position: relative;
+      }
+
+      .rv-ai-summary {
+        animation: rv-summary-in 500ms ease-out both;
+      }
+
+      .rv-orbit {
+        position: absolute;
+        inset: -0.5rem;
+        border: 1px dashed var(--eco-500);
+        border-radius: 9999px;
+        opacity: 0.6;
+        animation: rv-orbit 12s linear infinite;
+      }
+
+      .rv-badge-shine {
+        position: relative;
+        overflow: hidden;
+      }
+
+      .rv-badge-shine::after {
+        position: absolute;
+        inset: 0;
+        content: "";
+        background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,.55), transparent 70%);
+        transform: translateX(-120%);
+        animation: rv-shine 4s ease-in-out infinite;
+        pointer-events: none;
+      }
+
+      .rv-progress > span {
+        display: block;
+        height: 100%;
+        border-radius: inherit;
+        background: linear-gradient(90deg, var(--eco-500), var(--eco-700));
+        transform-origin: left center;
+      }
+
+      .rv-firework {
+        position: absolute;
+        width: 0.45rem;
+        height: 0.45rem;
+        border-radius: 50%;
+        background: var(--eco-500);
+        animation: rv-firework 850ms ease-out both;
+      }
+
+      @keyframes rv-orbit {
+        to { transform: rotate(360deg); }
+      }
+
+      @keyframes rv-shine {
+        0%, 60%, 100% { transform: translateX(-120%); }
+        82% { transform: translateX(120%); }
+      }
+
+      @keyframes rv-star-bounce {
+        45% { transform: scale(1.18); }
+      }
+
+      @keyframes rv-score-in {
+        from { opacity: 0; transform: scale(.85); }
+        to { opacity: 1; transform: scale(1); }
+      }
+
+      @keyframes rv-summary-in {
+        from { opacity: 0; transform: translateY(5px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+
+      @keyframes rv-firework {
+        from { opacity: 1; transform: translate(0, 0) scale(.5); }
+        to { opacity: 0; transform: translate(var(--rv-x), var(--rv-y)) scale(1.3); }
+      }
+
+      @media (hover: hover) and (pointer: fine) {
+        .rv-profile-card {
+          transition: transform 220ms ease, box-shadow 220ms ease;
+        }
+        .rv-profile-card:hover {
+          transform: perspective(900px) rotateX(1deg) rotateY(-1deg) translateY(-2px);
+          box-shadow: var(--shadow-float);
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .rv-orbit,
+        .rv-badge-shine::after,
+        .rv-firework,
+        .rv-rating-button[aria-checked="true"],
+        .rv-score-value,
+        .rv-ai-summary {
+          animation: none !important;
+        }
+        .rv-profile-card {
+          transition: none !important;
+          transform: none !important;
+        }
+      }
+
       .impact-card.fx-card .fx-smoke {
         opacity: 0.42;
       }
@@ -6185,6 +6350,7 @@
             </div>
           </div>
           <p id="orders-refresh-error" class="hidden text-sm text-amber-800" role="status"></p>
+          <p id="review-eligible-error" class="hidden text-sm text-rose-700" role="status"></p>
           <div id="orders-list" class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           </div>
         </div>
@@ -6604,6 +6770,19 @@
         <div id="product-modal-content" class="p-6 sm:p-8">
           <!-- Rendered by JS -->
         </div>
+      </div>
+    </div>
+
+    <div
+      id="seller-review-modal"
+      class="modal-backdrop hidden fixed inset-0 z-[70] flex items-center justify-center bg-ink-900/60 p-3 backdrop-blur-sm sm:p-5"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Hồ sơ và đánh giá người bán"
+      tabindex="-1"
+    >
+      <div class="rv-dialog p-4 sm:p-7">
+        <div id="seller-review-modal-content"></div>
       </div>
     </div>
 
@@ -7405,6 +7584,20 @@
         ordersPollTimer: null,
         orderClockTimer: null,
         orderServerOffset: 0,
+        reviewFeatureAvailable: null,
+        reviewEligible: [],
+        reviewAllowedTags: [],
+        reviewRewardPointsRemaining: 100,
+        reviewEligibleError: null,
+        reviewEligibleLoading: false,
+        reviewSubmitting: false,
+        reviewDraft: null,
+        reviewProfileSellerId: null,
+        reviewListFilter: "all",
+        reviewListCursor: null,
+        reviewListItems: [],
+        reviewListLoading: false,
+        reviewProfile: null,
         complaints: [],
         complaintsLoading: false,
         complaintsError: null,
@@ -7890,6 +8083,7 @@
             created_at: p.created_at || p.createdAt || null,
             seller_id: p.seller_id || null,
             seller_name: p.seller_name || null,
+            review_summary: p.review_summary || null,
             image_url: normalizeProductImage(
               p.image_url,
               FASHION_IMAGES[idx % FASHION_IMAGES.length],
@@ -8630,6 +8824,588 @@
         );
       }
 
+      const reviewCriterionLabels = {
+        accuracy: "Đúng mô tả",
+        quality: "Chất lượng",
+        packaging: "Đóng gói",
+        communication: "Giao tiếp",
+      };
+
+      function reviewModalContent() {
+        return document.getElementById("seller-review-modal-content");
+      }
+
+      function closeSellerReviewModal() {
+        const modal = document.getElementById("seller-review-modal");
+        modal?.classList.add("hidden");
+        (state.reviewDraft?.photos || []).forEach((photo) => {
+            if (photo.previewUrl) URL.revokeObjectURL(photo.previewUrl);
+        });
+        state.reviewDraft = null;
+        state.reviewSubmitting = false;
+      }
+
+      function reviewStatus(message, isError = false) {
+        const status = reviewModalContent()?.querySelector("[data-rv-status]");
+        if (!status) return;
+        status.textContent = message;
+        status.className = isError
+            ? "mt-3 text-sm text-rose-700"
+            : "mt-3 text-sm text-eco-800";
+      }
+
+      async function reviewGetWithRetry(path) {
+        let lastError;
+        for (let attempt = 0; attempt < 3; attempt += 1) {
+            const controller = new AbortController();
+            const timeout = window.setTimeout(() => controller.abort(), 15000);
+            try {
+              if (attempt > 0) reviewStatus("Đang đánh thức máy chủ…");
+              return await apiFetch(path, { signal: controller.signal });
+            } catch (error) {
+              lastError = error;
+              if (!error.isNetworkError || attempt === 2) throw error;
+              reviewStatus("Đang đánh thức máy chủ…");
+              await new Promise((resolve) =>
+                window.setTimeout(resolve, 1200 * (attempt + 1)),
+              );
+            } finally {
+              window.clearTimeout(timeout);
+            }
+        }
+        throw lastError || new Error("Không thể tải dữ liệu đánh giá.");
+      }
+
+      async function loadEligibleReviews() {
+        if (!state.token || isLocalAuthToken(state.token)) {
+            state.reviewEligible = [];
+            state.reviewFeatureAvailable = false;
+            renderPurchasedOrders();
+            return;
+        }
+        if (state.reviewEligibleLoading) return;
+        state.reviewEligibleLoading = true;
+        try {
+            const response = await reviewGetWithRetry("/api/reviews/eligible");
+            state.reviewEligible = Array.isArray(response.items)
+              ? response.items
+              : [];
+            state.reviewAllowedTags = Array.isArray(response.allowed_tags)
+              ? response.allowed_tags
+              : [];
+            state.reviewRewardPointsRemaining = Math.max(
+              0,
+              Number(response.reward_points_remaining) || 0,
+            );
+            state.reviewFeatureAvailable = true;
+            state.reviewEligibleError = null;
+        } catch (error) {
+            state.reviewEligible = [];
+            state.reviewFeatureAvailable = false;
+            state.reviewEligibleError = error.isNetworkError
+              ? "Chưa kết nối được máy chủ đánh giá. Hãy thử tải lại đơn hàng."
+              : Number(error.status) >= 500
+                ? "Máy chủ đang gặp sự cố khi tải đánh giá. Hãy thử lại sau."
+                : null;
+        } finally {
+            state.reviewEligibleLoading = false;
+            renderPurchasedOrders();
+        }
+      }
+
+      function eligibleReviewFor(order, item) {
+        return state.reviewEligible.find(
+            (entry) =>
+              entry.order_id === order.order_id &&
+              entry.product_id === item.product_id,
+        );
+      }
+
+      function reviewImageUrl(value) {
+        if (typeof value !== "string" || !value.trim()) return "";
+        if (/^data:image\/(?:jpeg|png|webp);base64,[a-z0-9+/]+=*$/i.test(value)) {
+            return value;
+        }
+        try {
+            const url = new URL(value, API_BASE);
+            return ["http:", "https:"].includes(url.protocol) ? url.href : "";
+        } catch {
+            return "";
+        }
+      }
+
+      function sellerRatingMarkup(sellerId, summary, compact = false) {
+        if (!sellerId || !summary) return "";
+        const count = Math.max(0, Number(summary.review_count) || 0);
+        const score = Number(summary.score);
+        const label = summary.badge || (count < 3 ? "Người bán mới" : "");
+        const scoreText = Number.isFinite(score)
+            ? score.toLocaleString("vi-VN", {
+                minimumFractionDigits: 1,
+                maximumFractionDigits: 1,
+              })
+            : "4,2";
+        const text =
+            count < 3
+              ? `★ ${scoreText} · ${label}`
+              : `★ ${scoreText} · ${count} đánh giá${label ? ` · ${label}` : ""}`;
+        return `<button type="button" class="rv-link ${compact ? "text-[11px]" : "text-xs"} font-semibold text-eco-700 underline-offset-2 hover:underline" data-seller-id="${escapeHtml(sellerId)}" onclick="openSellerProfile(this.dataset.sellerId)" aria-label="Xem hồ sơ người bán: ${escapeHtml(text)}">${escapeHtml(text)}</button>`;
+      }
+
+      function renderSellerProfile(profile) {
+        const content = reviewModalContent();
+        if (!content) return;
+        state.reviewProfile = profile;
+        const level = profile.level || {};
+        const thresholds = [0, 500, 1500, 3000, 6000];
+        const baseXp = thresholds[Math.max(0, (Number(level.level) || 1) - 1)] || 0;
+        const nextXp = Number(level.xp_next);
+        const progress = Number.isFinite(nextXp)
+            ? Math.max(0, Math.min(100, ((Number(level.xp) - baseXp) / (nextXp - baseXp)) * 100))
+            : 100;
+        const score = Number(profile.score);
+        const scoreText = Number.isFinite(score)
+            ? score.toLocaleString("vi-VN", { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+            : "4,2";
+        const scorePercent = Number.isFinite(score)
+            ? Math.max(0, Math.min(100, (score / 5) * 100))
+            : 84;
+        const badges = Array.isArray(profile.badges) ? profile.badges : [];
+        const criteria = profile.criteria_scores || {};
+        const dist = profile.rating_distribution || {};
+        const initials = String(profile.name || "R")
+            .trim()
+            .split(/\s+/)
+            .slice(0, 2)
+            .map((part) => part[0] || "")
+            .join("")
+            .toUpperCase();
+        const badgesMarkup = badges.length
+            ? badges.map((badge) => `<span class="rv-badge-shine inline-flex min-h-9 items-center rounded-full bg-eco-50 px-3 py-1 text-xs font-bold text-eco-800">${escapeHtml(badge.name)}</span>`).join("")
+            : `<span class="inline-flex min-h-9 items-center rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-ink-600">${escapeHtml(profile.status_label || "Đang xây dựng uy tín")}</span>`;
+        const criterionMarkup = Object.entries(reviewCriterionLabels)
+            .map(([key, label]) => {
+              const value = Number(criteria[key]);
+              const percentage = Number.isFinite(value)
+                ? Math.max(0, Math.min(100, (value / 5) * 100))
+                : 0;
+              return `<div class="rv-row grid grid-cols-[7rem_minmax(0,1fr)_2.5rem] items-center gap-2 text-xs"><span>${label}</span><span class="rv-progress h-2 overflow-hidden rounded-full bg-slate-100"><span style="transform:scaleX(${percentage / 100})"></span></span><strong class="text-right">${Number.isFinite(value) ? escapeHtml(value.toLocaleString("vi-VN", { maximumFractionDigits: 1 })) : "—"}</strong></div>`;
+            })
+            .join("");
+        const aiSummary = profile.ai_summary
+            ? `<p class="rv-ai-summary text-sm leading-6 text-ink-700">${escapeHtml(profile.ai_summary)}</p>`
+            : `<p class="rv-ai-summary text-sm leading-6 text-ink-600">Chưa đủ đánh giá để tổng hợp. Tóm tắt sẽ xuất hiện khi người bán có ít nhất 5 đánh giá.</p>`;
+        content.innerHTML = `
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0">
+                <p class="text-xs font-bold uppercase tracking-[.16em] text-eco-700">Hồ sơ người bán</p>
+                <h2 id="rv-title" class="mt-1 break-words text-xl font-extrabold">${escapeHtml(profile.name)}</h2>
+                <p class="mt-1 text-xs text-ink-500">Tham gia ${escapeHtml(formatOrderDate(profile.joined_at))}</p>
+              </div>
+              <button type="button" class="min-h-11 min-w-11 rounded-xl bg-slate-100 text-xl" onclick="closeSellerReviewModal()" aria-label="Đóng hồ sơ người bán">×</button>
+            </div>
+            <section class="rv-card rv-profile-card mt-5 grid gap-5 p-4 sm:grid-cols-[10rem_minmax(0,1fr)] sm:items-center sm:p-5">
+              <div class="flex items-center justify-center">
+                <div class="relative grid h-28 w-28 place-items-center">
+                  <span class="rv-orbit" aria-hidden="true"></span>
+                  <span class="grid h-20 w-20 place-items-center rounded-full bg-eco-100 text-3xl font-extrabold text-eco-800">${escapeHtml(initials)}</span>
+                  <span class="absolute -bottom-1 rounded-full bg-white px-3 py-1 text-xs font-extrabold text-eco-800 shadow">${scoreText} ★</span>
+                </div>
+              </div>
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2">${badgesMarkup}</div>
+                <div class="mt-4 flex items-center justify-between gap-3 text-xs"><span class="font-bold">Cấp ${escapeHtml(level.level || 1)} · ${escapeHtml(level.name || "Hạt Giống")}</span><span class="text-ink-500">${escapeHtml(level.xp || 0)} XP${Number.isFinite(nextXp) ? ` / ${escapeHtml(nextXp)} XP` : " · Tối đa"}</span></div>
+                <div class="rv-progress mt-2 h-2 overflow-hidden rounded-full bg-slate-100"><span style="transform:scaleX(${progress / 100})"></span></div>
+              </div>
+            </section>
+            <div class="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
+              <div class="rv-card p-3 text-center"><strong class="block text-lg">${escapeHtml(profile.stats?.sold_items ?? 0)}</strong><span class="text-[11px] text-ink-500">Món bán thành công</span></div>
+              <div class="rv-card p-3 text-center"><strong class="block text-lg">${escapeHtml(profile.stats?.new_lifecycle_items ?? 0)}</strong><span class="text-[11px] text-ink-500">Có vòng đời mới</span></div>
+              <div class="rv-card p-3 text-center"><strong class="block text-lg">${profile.stats?.message_response_rate == null ? "—" : `${escapeHtml(profile.stats.message_response_rate)}%`}</strong><span class="text-[11px] text-ink-500">Tỉ lệ phản hồi tin nhắn</span></div>
+            </div>
+            <section class="rv-card mt-4 p-4">
+              <div class="flex flex-wrap items-center justify-between gap-3"><div class="flex items-center gap-3"><div class="rv-score-ring" style="--rv-score:${scorePercent}%"><span class="rv-score-value text-xl font-extrabold text-eco-800">${scoreText}</span></div><div><p class="text-xs font-semibold text-ink-500">Điểm uy tín</p><p class="mt-1 text-xs text-ink-600">Trung bình trên 5 sao</p></div></div><p class="text-xs text-ink-500">${escapeHtml(profile.review_count || 0)} đánh giá ${profile.is_new_seller ? "· Người bán mới" : ""}</p></div>
+              <div class="mt-4 space-y-3">${criterionMarkup}</div>
+              <div class="mt-4 grid grid-cols-5 gap-1 text-center text-[10px] text-ink-500">${[5, 4, 3, 2, 1].map((rating) => `<span>${rating}★<br>${escapeHtml(dist[String(rating)] || 0)}</span>`).join("")}</div>
+            </section>
+            <section class="rv-card mt-4 p-4"><p class="text-xs font-bold uppercase tracking-wide text-eco-700">AI tóm tắt đánh giá</p><div class="mt-2">${aiSummary}</div></section>
+            <section class="mt-5">
+              <div class="flex flex-wrap items-center justify-between gap-3"><h3 class="text-lg font-extrabold">Đánh giá của người mua</h3><span class="text-xs text-ink-500">${escapeHtml(profile.review_count || 0)} tổng cộng</span></div>
+              <div class="mt-3 flex flex-wrap gap-2" role="group" aria-label="Lọc đánh giá">${[["all", "Tất cả"], ["photo", "Có ảnh"], ["5", "5 sao"], ["low", "Dưới 4 sao"]].map(([value, label]) => `<button type="button" data-filter="${value}" onclick="changeSellerReviewFilter(this.dataset.filter)" aria-pressed="${state.reviewListFilter === value}" class="rv-filter min-h-11 rounded-full border px-3 text-xs font-semibold ${state.reviewListFilter === value ? "border-eco-700 bg-eco-700 text-white" : "border-slate-200 bg-white text-ink-700"}">${label}</button>`).join("")}</div>
+              <div class="mt-3 space-y-3" data-rv-review-list>${state.reviewListLoading ? `<div class="rv-card animate-pulse h-24 bg-slate-100" role="status" aria-label="Đang tải đánh giá"></div>` : renderReviewCards(state.reviewListItems, state.reviewProfileSellerId)}</div>
+              <div class="mt-3 flex items-center justify-between gap-3"><p data-rv-status class="text-sm text-ink-500" role="status"></p>${state.reviewListCursor ? `<button type="button" class="min-h-11 rounded-xl border border-slate-200 px-4 text-sm font-semibold" onclick="loadMoreSellerReviews()" ${state.reviewListLoading ? "disabled" : ""}>Xem thêm</button>` : ""}</div>
+            </section>`;
+      }
+
+      function renderReviewCards(reviews, sellerId) {
+        if (!reviews.length) {
+            return `<div class="rv-card p-6 text-center text-sm text-ink-500">Chưa có đánh giá phù hợp.</div>`;
+        }
+        return reviews.map((review) => {
+            const tags = (Array.isArray(review.tags) ? review.tags : [])
+              .map((tag) => `<span class="inline-flex rounded-full bg-eco-50 px-2.5 py-1 text-[11px] font-semibold text-eco-800">${escapeHtml(tag)}</span>`)
+              .join("");
+            const photos = (Array.isArray(review.photos) ? review.photos : [])
+              .map((photo) => reviewImageUrl(photo))
+              .filter(Boolean)
+              .map((photo) => `<img src="${escapeHtml(photo)}" alt="Ảnh do người mua gửi kèm đánh giá" loading="lazy" decoding="async" width="88" height="88" class="h-[5.5rem] w-[5.5rem] rounded-xl object-cover" />`)
+              .join("");
+            const reply = review.seller_reply
+              ? `<div class="mt-3 rounded-xl bg-slate-50 p-3"><p class="text-[11px] font-bold text-ink-700">Phản hồi của người bán</p><p class="mt-1 whitespace-pre-wrap text-sm text-ink-700">${escapeHtml(review.seller_reply)}</p></div>`
+              : "";
+            const replyForm = state.user?.id === sellerId && !review.seller_reply
+              ? `<form class="mt-3 grid gap-2" onsubmit="submitSellerReply(event,this)"><label class="sr-only" for="rv-reply-${escapeHtml(review.id)}">Phản hồi đánh giá</label><textarea id="rv-reply-${escapeHtml(review.id)}" name="reply" maxlength="500" required class="min-h-20 w-full rounded-xl border border-slate-200 bg-white p-3 text-sm" placeholder="Viết phản hồi (tối đa 500 ký tự)"></textarea><button type="submit" class="min-h-11 justify-self-start rounded-xl bg-eco-700 px-4 text-sm font-bold text-white" data-review-id="${escapeHtml(review.id)}">Gửi phản hồi</button></form>`
+              : "";
+            const photosBlock = photos
+              ? `<div class="mt-3 flex flex-wrap gap-2">${photos}</div>`
+              : "";
+            return `<article class="rv-card p-4"><div class="flex flex-wrap items-start justify-between gap-2"><div><p class="font-bold text-sm">${escapeHtml(review.buyer_display_name)}</p><p class="mt-1 text-xs text-ink-500">${"★".repeat(Math.max(0, Math.min(5, Number(review.rating) || 0)))} · ${escapeHtml(formatOrderDate(review.created_at))}</p></div><button type="button" class="min-h-11 rounded-xl px-3 text-xs font-semibold text-rose-700 hover:bg-rose-50" onclick="toggleReviewReport(this)" aria-label="Báo cáo đánh giá của ${escapeHtml(review.buyer_display_name)}">Báo cáo</button></div><p class="mt-3 whitespace-pre-wrap break-words text-sm leading-6 text-ink-700">${escapeHtml(review.comment || "Người mua không để lại nhận xét.")}</p>${tags ? `<div class="mt-3 flex flex-wrap gap-2">${tags}</div>` : ""}${photosBlock}${reply}<div class="rv-report-box hidden mt-3 rounded-xl border border-rose-200 bg-rose-50/50 p-3"><label class="block text-xs font-semibold" for="rv-report-${escapeHtml(review.id)}">Lý do báo cáo</label><textarea id="rv-report-${escapeHtml(review.id)}" maxlength="300" class="mt-1 min-h-16 w-full rounded-lg border border-slate-200 p-2 text-sm" placeholder="Mô tả lý do (3–300 ký tự)"></textarea><button type="button" data-review-id="${escapeHtml(review.id)}" onclick="submitReviewReport(this)" class="mt-2 min-h-11 rounded-xl bg-rose-700 px-4 text-xs font-bold text-white">Gửi báo cáo</button></div>${replyForm}</article>`;
+        }).join("");
+      }
+
+      async function openSellerProfile(sellerId) {
+        if (!sellerId) return;
+        const modal = document.getElementById("seller-review-modal");
+        const content = reviewModalContent();
+        state.reviewProfileSellerId = String(sellerId);
+        state.reviewListFilter = "all";
+        state.reviewListCursor = null;
+        state.reviewListItems = [];
+        state.reviewListLoading = true;
+        content.innerHTML = `<div class="flex items-center justify-between gap-3"><h2 id="rv-title" class="text-xl font-extrabold">Đang tải hồ sơ người bán…</h2><button type="button" class="min-h-11 min-w-11 rounded-xl bg-slate-100 text-xl" onclick="closeSellerReviewModal()" aria-label="Đóng hồ sơ">×</button></div><div class="rv-card mt-4 h-40 animate-pulse bg-slate-100" role="status" aria-label="Đang tải hồ sơ người bán"></div><p data-rv-status class="mt-3 text-sm text-ink-500" role="status"></p>`;
+        modal.classList.remove("hidden");
+        try {
+            const profile = await reviewGetWithRetry(
+              `/api/sellers/${encodeURIComponent(sellerId)}/profile`,
+            );
+            if (state.reviewProfileSellerId !== String(sellerId)) return;
+            renderSellerProfile(profile);
+            await loadSellerReviewPage("all", true);
+        } catch (error) {
+            if (state.reviewProfileSellerId !== String(sellerId)) return;
+            const errorMessage = error.status === 404
+              ? "Hồ sơ đánh giá chưa khả dụng trên máy chủ hiện tại."
+              : error.isNetworkError
+                ? "Máy chủ chưa phản hồi. Vui lòng thử lại."
+                : error.message || "Không thể tải hồ sơ người bán.";
+            content.innerHTML = `<div class="flex items-center justify-between gap-3"><h2 id="rv-title" class="text-xl font-extrabold">Hồ sơ người bán</h2><button type="button" class="min-h-11 min-w-11 rounded-xl bg-slate-100 text-xl" onclick="closeSellerReviewModal()" aria-label="Đóng hồ sơ">×</button></div><div class="rv-card mt-4 p-5 text-sm text-rose-700" role="alert">${escapeHtml(errorMessage)}<button type="button" class="ml-2 min-h-11 underline" data-seller-id="${escapeHtml(sellerId)}" onclick="openSellerProfile(this.dataset.sellerId)">Thử lại</button></div><div data-rv-status></div>`;
+        } finally {
+            state.reviewListLoading = false;
+            const moreButton = reviewModalContent()?.querySelector(
+              'button[onclick="loadMoreSellerReviews()"]',
+            );
+            if (moreButton) moreButton.disabled = false;
+        }
+      }
+
+      async function loadSellerReviewPage(filter = state.reviewListFilter, reset = false) {
+        if (reset) {
+            state.reviewListItems = [];
+            state.reviewListCursor = null;
+        }
+        state.reviewListLoading = true;
+        const query = new URLSearchParams({ filter, limit: "10" });
+        if (!reset && state.reviewListCursor) query.set("cursor", state.reviewListCursor);
+        try {
+            const response = await reviewGetWithRetry(
+              `/api/sellers/${encodeURIComponent(state.reviewProfileSellerId)}/reviews?${query}`,
+            );
+            const items = Array.isArray(response.items) ? response.items : [];
+            state.reviewListItems = reset
+              ? items
+              : state.reviewListItems.concat(items);
+            state.reviewListCursor = response.next_cursor || null;
+            if (state.reviewProfile?.seller_id === state.reviewProfileSellerId) {
+              const profile = state.reviewProfile;
+              renderSellerProfile(profile);
+            } else {
+              const list = reviewModalContent()?.querySelector("[data-rv-review-list]");
+              if (list) list.innerHTML = renderReviewCards(
+                state.reviewListItems,
+                state.reviewProfileSellerId,
+              );
+            }
+        } catch (error) {
+            const list = reviewModalContent()?.querySelector("[data-rv-review-list]");
+            if (list) {
+              list.innerHTML = `<div class="rv-card p-4 text-sm text-rose-700" role="alert">${error.isNetworkError ? "Chưa thể kết nối máy chủ để tải đánh giá." : escapeHtml(error.message || "Không thể tải đánh giá.")} <button type="button" class="underline" onclick="loadSellerReviewPage(state.reviewListFilter,true)">Thử lại</button></div>`;
+            }
+        } finally {
+            state.reviewListLoading = false;
+            const moreButton = reviewModalContent()?.querySelector(
+              'button[onclick="loadMoreSellerReviews()"]',
+            );
+            if (moreButton) moreButton.disabled = false;
+        }
+      }
+
+      function changeSellerReviewFilter(filter) {
+        if (!["all", "photo", "5", "low"].includes(filter)) return;
+        state.reviewListFilter = filter;
+        loadSellerReviewPage(filter, true);
+      }
+
+      function loadMoreSellerReviews() {
+        if (state.reviewListCursor && !state.reviewListLoading) {
+            loadSellerReviewPage(state.reviewListFilter, false);
+        }
+      }
+
+      function openReviewComposer(entry) {
+        if (!state.token) {
+            showAuthModal("login");
+            return;
+        }
+        state.reviewDraft = {
+            orderId: entry.order_id,
+            productId: entry.product_id,
+            sellerId: entry.seller_id,
+            productTitle: entry.product_title,
+            remainingDays: entry.remaining_days,
+            allowedTags: state.reviewAllowedTags,
+            pointsRemaining: state.reviewRewardPointsRemaining,
+            rating: 0,
+            criteria: { accuracy: 0, quality: 0, packaging: 0, communication: 0 },
+            tags: [],
+            photos: [],
+        };
+        state.reviewSubmitting = false;
+        renderReviewComposer();
+        document.getElementById("seller-review-modal").classList.remove("hidden");
+      }
+
+      function renderReviewComposer(statusMessage = "") {
+        const draft = state.reviewDraft;
+        const content = reviewModalContent();
+        if (!draft || !content) return;
+        const face = ["😶", "😞", "😕", "🙂", "😊", "🤩"][draft.rating] || "😶";
+        const tags = draft.allowedTags.map((tag) => `<button type="button" aria-pressed="${draft.tags.includes(tag)}" onclick="toggleReviewTag(this.dataset.reviewTag)" data-review-tag="${escapeHtml(tag)}" class="min-h-11 rounded-full border px-3 text-xs font-semibold ${draft.tags.includes(tag) ? "border-eco-700 bg-eco-50 text-eco-800" : "border-slate-200 bg-white text-ink-700"}">${escapeHtml(tag)}</button>`).join("");
+        const criteria = Object.entries(reviewCriterionLabels).map(([key, label]) => `<div class="rv-row flex flex-wrap items-center justify-between gap-2"><span class="min-w-28 text-sm font-semibold">${label}</span><div class="flex gap-1" role="radiogroup" aria-label="${label}">${[1,2,3,4,5].map((value) => `<button type="button" role="radio" aria-checked="${draft.criteria[key] === value}" aria-label="${value} trên 5" data-criterion="${key}" data-value="${value}" onclick="selectReviewCriterion('${key}',${value})" onkeydown="reviewRadioKeydown(event,this)" class="rv-criterion-dot grid place-items-center rounded-full border border-slate-200 text-xs font-bold">${value}</button>`).join("")}</div></div>`).join("");
+        const previews = draft.photos.map((photo, index) => `<div class="relative"><img src="${escapeHtml(photo.previewUrl)}" alt="Ảnh đánh giá ${index + 1}" width="88" height="88" class="h-[5.5rem] w-[5.5rem] rounded-xl object-cover"><button type="button" onclick="removeReviewPhoto(${index})" class="absolute -right-2 -top-2 min-h-11 min-w-11 rounded-full bg-ink-900 text-white" aria-label="Xóa ảnh ${index + 1}">×</button></div>`).join("");
+        const commentLength = String(draft.comment || "").length;
+        const points = Math.min(
+            Number(draft.pointsRemaining) || 0,
+            10 + (draft.photos.length ? 10 : 0) + (commentLength > 20 ? 10 : 0),
+        );
+        content.innerHTML = `
+            <div class="flex items-start justify-between gap-3"><div class="min-w-0"><p class="text-xs font-bold uppercase tracking-[.16em] text-eco-700">Trải nghiệm mua hàng</p><h2 id="rv-title" class="mt-1 break-words text-xl font-extrabold">Đánh giá người bán</h2><p class="mt-1 break-words text-sm text-ink-600">${escapeHtml(draft.productTitle)} · Còn ${escapeHtml(draft.remainingDays)} ngày</p></div><button type="button" class="min-h-11 min-w-11 rounded-xl bg-slate-100 text-xl" onclick="closeSellerReviewModal()" aria-label="Đóng biểu mẫu đánh giá">×</button></div>
+            <div class="rv-card mt-4 p-4 text-center"><div class="text-4xl" aria-live="polite">${face}</div><p class="mt-1 text-sm font-semibold">Bạn đánh giá trải nghiệm này thế nào?</p><div class="mt-2 flex justify-center gap-1" role="radiogroup" aria-label="Điểm đánh giá">${[1,2,3,4,5].map((value) => `<button type="button" role="radio" aria-checked="${draft.rating === value}" aria-label="${value} sao" data-value="${value}" onclick="selectReviewRating(${value})" onkeydown="reviewRadioKeydown(event,this)" class="rv-rating-button rounded-xl border border-slate-200 text-2xl ${draft.rating >= value ? "text-amber-500" : "text-slate-300"}">★</button>`).join("")}</div></div>
+            <section class="rv-card mt-3 space-y-3 p-4"><h3 class="text-sm font-bold">Tiêu chí đánh giá <span class="text-xs font-normal text-ink-500">(không bắt buộc)</span></h3>${criteria}</section>
+            <section class="rv-card mt-3 p-4"><h3 class="text-sm font-bold">Thẻ nhanh</h3><div class="mt-3 flex flex-wrap gap-2">${tags || `<p class="text-xs text-ink-500">Đang tải thẻ đánh giá…</p>`}</div></section>
+            <label class="mt-3 block text-sm font-bold" for="rv-comment">Nhận xét<textarea id="rv-comment" maxlength="1000" oninput="updateReviewRewardPreview()" class="mt-2 min-h-28 w-full rounded-xl border border-slate-200 bg-white p-3 text-sm font-normal" placeholder="Chia sẻ trải nghiệm thực tế của bạn (tối đa 1.000 ký tự)">${escapeHtml(draft.comment || "")}</textarea><span class="mt-1 block text-right text-xs font-normal text-ink-500"><span id="rv-comment-count">${commentLength}</span>/1000</span></label>
+            <section class="rv-card mt-3 p-4"><div class="flex items-center justify-between gap-3"><div><h3 class="text-sm font-bold">Ảnh sản phẩm</h3><p class="mt-1 text-xs text-ink-500">Tối đa 4 ảnh, mỗi ảnh không quá 3 MB (JPEG, PNG, WebP).</p></div><label class="grid min-h-11 cursor-pointer place-items-center rounded-xl border border-slate-200 px-3 text-xs font-semibold">Thêm ảnh<input type="file" accept="image/jpeg,image/png,image/webp" multiple onchange="handleReviewPhotos(this)" class="sr-only" aria-label="Chọn ảnh đánh giá" ${draft.photos.length >= 4 ? "disabled" : ""}></label></div><div class="mt-3 flex flex-wrap gap-2">${previews}</div></section>
+            <section class="rv-card mt-3 flex items-center justify-between gap-3 bg-eco-50 p-4"><div><h3 class="text-sm font-bold">Điểm Xanh bạn sẽ nhận</h3><p class="mt-1 text-xs text-ink-600">+10 đánh giá · +10 có ảnh · +10 nhận xét trên 20 ký tự</p></div><strong id="rv-reward" class="text-xl text-eco-800">+${points} ĐX</strong></section>
+            <p data-rv-status class="mt-3 min-h-5 text-sm ${statusMessage ? "text-rose-700" : "text-ink-500"}" role="alert">${escapeHtml(statusMessage)}</p>
+            <div class="mt-3 flex flex-wrap justify-end gap-2"><button type="button" class="min-h-11 rounded-xl border border-slate-200 px-4 text-sm font-semibold" onclick="closeSellerReviewModal()">Để sau</button><button type="button" class="min-h-11 rounded-xl bg-eco-700 px-5 text-sm font-bold text-white disabled:opacity-50" onclick="submitSellerReview()" ${!draft.rating || state.reviewSubmitting ? "disabled" : ""}>${state.reviewSubmitting ? "Đang gửi…" : "Gửi đánh giá"}</button></div>`;
+      }
+
+      function selectReviewRating(value) {
+        if (!state.reviewDraft || value < 1 || value > 5) return;
+        state.reviewDraft.comment = document.getElementById("rv-comment")?.value || state.reviewDraft.comment || "";
+        state.reviewDraft.rating = value;
+        renderReviewComposer();
+      }
+
+      function selectReviewCriterion(key, value) {
+        if (!state.reviewDraft || !Object.hasOwn(reviewCriterionLabels, key)) return;
+        state.reviewDraft.comment = document.getElementById("rv-comment")?.value || state.reviewDraft.comment || "";
+        state.reviewDraft.criteria[key] = value;
+        renderReviewComposer();
+      }
+
+      function reviewRadioKeydown(event, button) {
+        if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) return;
+        event.preventDefault();
+        const direction = ["ArrowRight", "ArrowDown"].includes(event.key) ? 1 : -1;
+        const current = Number(button.dataset.value) || 1;
+        const next = Math.max(1, Math.min(5, current + direction));
+        if (button.dataset.criterion) {
+            selectReviewCriterion(button.dataset.criterion, next);
+            reviewModalContent()?.querySelector(`[data-criterion="${button.dataset.criterion}"][data-value="${next}"]`)?.focus();
+        } else {
+            selectReviewRating(next);
+            reviewModalContent()?.querySelector(`[role="radiogroup"] [data-value="${next}"]`)?.focus();
+        }
+      }
+
+      function toggleReviewTag(tag) {
+        if (!state.reviewDraft || !state.reviewDraft.allowedTags.includes(tag)) return;
+        state.reviewDraft.comment = document.getElementById("rv-comment")?.value || state.reviewDraft.comment || "";
+        const selected = state.reviewDraft.tags;
+        state.reviewDraft.tags = selected.includes(tag)
+            ? selected.filter((item) => item !== tag)
+            : selected.length < 5
+              ? selected.concat(tag)
+              : selected;
+        renderReviewComposer();
+      }
+
+      function updateReviewRewardPreview() {
+        const draft = state.reviewDraft;
+        if (!draft) return;
+        const comment = document.getElementById("rv-comment")?.value || "";
+        draft.comment = comment;
+        const count = document.getElementById("rv-comment-count");
+        if (count) count.textContent = String(comment.length);
+        const reward = document.getElementById("rv-reward");
+        const points = Math.min(
+            Number(draft.pointsRemaining) || 0,
+            10 + (draft.photos.length ? 10 : 0) + (comment.trim().length > 20 ? 10 : 0),
+        );
+        if (reward) reward.textContent = `+${points} ĐX`;
+      }
+
+      function handleReviewPhotos(input) {
+        const draft = state.reviewDraft;
+        if (!draft) return;
+        draft.comment = document.getElementById("rv-comment")?.value || draft.comment || "";
+        const selected = Array.from(input.files || []);
+        const next = [];
+        for (const file of selected) {
+            if (draft.photos.length + next.length >= 4) {
+              reviewStatus("Mỗi đánh giá chỉ được tải tối đa 4 ảnh.", true);
+              break;
+            }
+            if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+              reviewStatus("Chỉ chấp nhận ảnh JPEG, PNG hoặc WebP.", true);
+              continue;
+            }
+            if (file.size > 3 * 1024 * 1024) {
+              reviewStatus("Mỗi ảnh không được vượt quá 3 MB.", true);
+              continue;
+            }
+            next.push({ file, previewUrl: URL.createObjectURL(file) });
+        }
+        draft.photos.push(...next);
+        renderReviewComposer();
+        updateReviewRewardPreview();
+      }
+
+      function removeReviewPhoto(index) {
+        const photo = state.reviewDraft?.photos[index];
+        if (!photo) return;
+        state.reviewDraft.comment = document.getElementById("rv-comment")?.value || state.reviewDraft.comment || "";
+        URL.revokeObjectURL(photo.previewUrl);
+        state.reviewDraft.photos.splice(index, 1);
+        renderReviewComposer();
+      }
+
+      async function submitSellerReview() {
+        const draft = state.reviewDraft;
+        if (!draft || !draft.rating || state.reviewSubmitting) return;
+        const comment = document.getElementById("rv-comment")?.value || "";
+        const formData = new FormData();
+        formData.append("order_id", draft.orderId);
+        formData.append("product_id", draft.productId);
+        formData.append("rating", String(draft.rating));
+        formData.append(
+            "criteria",
+            JSON.stringify(
+              Object.fromEntries(
+                Object.entries(draft.criteria).map(([key, value]) => [
+                  key,
+                  value || null,
+                ]),
+              ),
+            ),
+        );
+        formData.append("tags", JSON.stringify(draft.tags));
+        formData.append("comment", comment);
+        draft.photos.forEach(({ file }) => formData.append("photos", file));
+        state.reviewSubmitting = true;
+        renderReviewComposer();
+        const controller = new AbortController();
+        const timeout = window.setTimeout(() => controller.abort(), 30000);
+        const slowRequest = window.setTimeout(
+            () => reviewStatus("Đang đánh thức máy chủ…"),
+            8000,
+        );
+        try {
+            const result = await apiFetch("/api/reviews", {
+              method: "POST",
+              body: formData,
+              signal: controller.signal,
+            });
+            window.clearTimeout(timeout);
+            window.clearTimeout(slowRequest);
+            if (state.user && Number.isFinite(Number(result.green_points))) {
+              state.user.points = Number(result.green_points);
+              refreshPointsDisplay();
+            }
+            draft.photos.forEach((photo) => URL.revokeObjectURL(photo.previewUrl));
+            state.reviewDraft = null;
+            state.reviewSubmitting = false;
+            reviewModalContent().innerHTML = `<div class="relative overflow-hidden py-8 text-center"><div class="rv-success-check mx-auto grid h-20 w-20 place-items-center rounded-full bg-eco-100 text-4xl text-eco-800" aria-label="Đánh giá đã gửi thành công">✓</div><h2 id="rv-title" class="mt-4 text-2xl font-extrabold">Cảm ơn bạn đã chia sẻ!</h2><p class="mt-2 text-sm text-ink-600">Bạn nhận được <strong class="text-eco-800">+${escapeHtml(result.reward_points || 0)} Điểm Xanh</strong>.</p><div class="mt-6 flex justify-center gap-2" aria-hidden="true">${Array.from({ length: 8 }, (_, index) => `<span class="rv-firework" style="--rv-x:${Math.cos(index * Math.PI / 4) * 44}px;--rv-y:${Math.sin(index * Math.PI / 4) * 44}px"></span>`).join("")}</div><button type="button" class="mt-8 min-h-11 rounded-xl bg-eco-700 px-5 text-sm font-bold text-white" onclick="closeSellerReviewModal()">Hoàn tất</button></div>`;
+            await loadEligibleReviews();
+            await loadMyOrders(true);
+            showToast(`Đã gửi đánh giá và nhận +${result.reward_points || 0} ĐX.`, "success");
+        } catch (error) {
+            window.clearTimeout(timeout);
+            window.clearTimeout(slowRequest);
+            state.reviewSubmitting = false;
+            renderReviewComposer(
+              error.isNetworkError
+                ? "Chưa xác nhận được kết nối. Bấm “Thử lại gửi đánh giá” để gửi lại; máy chủ sẽ ngăn đánh giá trùng."
+                : error.message || "Không thể gửi đánh giá.",
+            );
+            if (error.isNetworkError) {
+              const button = reviewModalContent()?.querySelector("button[onclick='submitSellerReview()']");
+              if (button) button.textContent = "Thử lại gửi đánh giá";
+            }
+        }
+      }
+
+      function toggleReviewReport(button) {
+        button.closest(".rv-card")?.querySelector(".rv-report-box")?.classList.toggle("hidden");
+      }
+
+      async function submitReviewReport(button) {
+        const reviewId = button.dataset.reviewId;
+        const box = button.closest(".rv-report-box");
+        const reason = box?.querySelector("textarea")?.value.trim();
+        if (!state.token) {
+            showAuthModal("login");
+            return;
+        }
+        if (!reason || reason.length < 3) {
+            showToast("Vui lòng nhập lý do báo cáo (ít nhất 3 ký tự).", "warning");
+            return;
+        }
+        button.disabled = true;
+        try {
+            await apiFetch(`/api/reviews/${encodeURIComponent(reviewId)}/report`, {
+              method: "POST",
+              body: JSON.stringify({ reason }),
+            });
+            showToast("Đã gửi báo cáo để RE:LOOP xem xét.", "success");
+            box.classList.add("hidden");
+        } catch (error) {
+            showToast(`Không thể gửi báo cáo: ${error.message}`, "error");
+        } finally {
+            button.disabled = false;
+        }
+      }
+
+      async function submitSellerReply(event, form) {
+        event.preventDefault();
+        const button = form.querySelector("[data-review-id]");
+        const reviewId = button?.dataset.reviewId;
+        const reply = form.elements.reply.value.trim();
+        if (!reviewId || !reply || button.disabled) return;
+        button.disabled = true;
+        try {
+            await apiFetch(`/api/reviews/${encodeURIComponent(reviewId)}/reply`, {
+              method: "POST",
+              body: JSON.stringify({ reply }),
+            });
+            await openSellerProfile(state.reviewProfileSellerId);
+            showToast("Đã gửi phản hồi cho người mua.", "success");
+        } catch (error) {
+            showToast(`Không thể gửi phản hồi: ${error.message}`, "error");
+            button.disabled = false;
+        }
+      }
+
       function getUnreadMessageCount() {
         if (Number.isFinite(state.unreadMessageCount)) {
           return Math.max(0, state.unreadMessageCount);
@@ -8683,6 +9459,10 @@
               notification.notification_type === "complaint_update";
             const isMessageNotification =
               notification.notification_type === "message_received";
+            const isReviewNotification = [
+              "new_review",
+              "review_reply",
+            ].includes(notification.notification_type);
             const buyerInfo = notification.buyer_name
               ? `<div class="mt-2 rounded-xl bg-slate-50 p-2.5 text-[11px] text-ink-600 space-y-0.5">
               <p><strong>Người mua:</strong> ${escapeHtml(notification.buyer_name)}</p>
@@ -8694,7 +9474,7 @@
             return `
           <button type="button" data-notification-id="${escapeHtml(notification.id)}" onclick="openNotification(this.dataset.notificationId)" class="min-h-11 w-full text-left p-3 rounded-xl hover:bg-slate-50 ${notification.is_read ? "" : "bg-eco-50/70"}">
             <div class="flex items-start gap-2">
-              <span class="text-base">${isComplaintNotification ? "📝" : isMessageNotification ? "✉️" : "🛍️"}</span>
+              <span class="text-base">${isComplaintNotification ? "📝" : isMessageNotification ? "✉️" : isReviewNotification ? "⭐" : "🛍️"}</span>
               <div class="min-w-0 flex-1">
                 <p class="text-xs font-bold text-ink-900">${escapeHtml(notification.title)}</p>
                 <p class="mt-1 text-[11px] text-ink-600">${escapeHtml(notification.message)}</p>
@@ -9333,6 +10113,11 @@
           );
           if (!conversation) return;
           const messages = Array.isArray(result.items) ? result.items : [];
+          const sellerProfileAction =
+            conversation.seller_id &&
+            conversation.seller_id !== state.user?.id
+              ? `<button type="button" class="min-h-11 text-sm font-bold text-eco-700 underline-offset-2 hover:underline" data-seller-id="${escapeHtml(conversation.seller_id)}" onclick="openSellerProfile(this.dataset.sellerId)">Hồ sơ người bán · ${escapeHtml(conversation.seller_name || conversation.other_user_name)}</button>`
+              : "";
           thread.className =
             "min-h-[360px] bg-white rounded-2xl border border-slate-200 flex flex-col overflow-hidden";
           thread.innerHTML = `
@@ -9340,6 +10125,7 @@
               <button type="button" onclick="showConversationList()" class="min-w-11 min-h-11 shrink-0 rounded-xl border border-slate-200 px-2 text-sm font-semibold text-ink-700 md:hidden" aria-label="Quay lại danh sách hội thoại">← Quay lại</button>
               <div class="min-w-0">
                 <p class="text-sm font-bold text-ink-900 truncate">${escapeHtml(conversation.other_user_name)}</p>
+                ${sellerProfileAction}
                 <p class="text-[11px] text-ink-500 truncate">${escapeHtml(conversation.product_name)}</p>
                 <p id="conversation-presence" class="${conversation.other_user_online ? "text-eco-700" : "hidden"} text-[11px] font-medium">${conversation.other_user_online ? "● Đang hoạt động" : ""}</p>
               </div>
@@ -9425,6 +10211,20 @@
           switchTab("messages");
           await loadConversations(true);
           await selectConversation(notification.conversation_id);
+          return;
+        }
+        if (notification.notification_type === "new_review") {
+          toggleNotifications(false);
+          switchTab("seller");
+          await loadSellerListings();
+          if (state.user?.id) await openSellerProfile(state.user.id);
+          return;
+        }
+        if (notification.notification_type === "review_reply") {
+          toggleNotifications(false);
+          switchTab("orders");
+          await loadMyOrders();
+          if (notification.order_id) openOrderDetails(notification.order_id);
         }
       }
 
@@ -9672,6 +10472,15 @@
                 state.user && p.seller_id && p.seller_id === state.user.id,
               );
               const productId = escapeHtml(p.id);
+              const sellerReviewLine = sellerRatingMarkup(
+                p.seller_id,
+                p.review_summary,
+              );
+              const reviewRating = sellerRatingMarkup(
+                p.seller_id,
+                p.review_summary,
+                true,
+              );
               return `
         <article class="bg-white rounded-3xl border border-slate-100 overflow-hidden shadow-2xs card-hover flex flex-col justify-between">
           <div>
@@ -9713,6 +10522,7 @@
               <h3 data-product-id="${productId}" onclick="openProductModal(this.dataset.productId)" class="font-bold text-ink-900 text-sm line-clamp-2 cursor-pointer hover:text-eco-700 transition">
                 ${escapeHtml(p.name)}
               </h3>
+              ${reviewRating ? `<div class="mt-1">${reviewRating}</div>` : ""}
               ${
                 (p.cycle || 1) >= 2
                   ? `
@@ -10403,7 +11213,7 @@
                 ? `
               <div class="flex items-center justify-between gap-3 p-3 rounded-2xl bg-slate-50 text-xs">
                 <span class="text-ink-500">Người bán</span>
-                <strong class="text-ink-900">${escapeHtml(p.seller_name)}</strong>
+                <div class="text-right"><button type="button" class="font-bold text-ink-900 underline-offset-2 hover:underline" data-seller-id="${escapeHtml(p.seller_id)}" onclick="openSellerProfile(this.dataset.sellerId)">${escapeHtml(p.seller_name)}</button>${sellerReviewLine ? `<div class="mt-1">${sellerReviewLine}</div>` : ""}</div>
               </div>
             `
                 : ""
@@ -10962,6 +11772,11 @@
           (order) => order && Array.isArray(order.items) && order.items.length > 0,
         );
         const refreshError = document.getElementById("orders-refresh-error");
+        const reviewError = document.getElementById("review-eligible-error");
+        if (reviewError) {
+          reviewError.textContent = state.reviewEligibleError || "";
+          reviewError.classList.toggle("hidden", !state.reviewEligibleError);
+        }
         const clearOrderList = () => {
           oList.innerHTML = "";
           state.ordersLastRenderMode = null;
@@ -11200,6 +12015,34 @@
         if (total) total.textContent = formatVND(order.total_vnd || 0);
         const points = card.querySelector("[data-order-list-points]");
         if (points) points.textContent = `+${Math.max(0, Number(order.points_earned) || 0)} ĐX`;
+        const reviewActions = card.querySelector("[data-order-review-actions]");
+        if (reviewActions) {
+          const markup = reviewActionsMarkup(order);
+          if (reviewActions.innerHTML !== markup) reviewActions.innerHTML = markup;
+        }
+      }
+
+      function reviewActionsMarkup(order) {
+        if (
+          !order ||
+          order.order_status !== "completed" ||
+          state.reviewFeatureAvailable !== true
+        ) return "";
+        return order.items
+          .map((item) => {
+            const entry = eligibleReviewFor(order, item);
+            if (!entry) return "";
+            return `<button type="button" class="min-h-11 w-full rounded-xl border border-eco-300 bg-eco-50 px-3 py-2 text-left text-xs font-bold text-eco-800" data-order-id="${escapeHtml(order.order_id)}" data-product-id="${escapeHtml(item.product_id)}" onclick="openEligibleReviewFromButton(this)"><span>★ Đánh giá ${escapeHtml(item.title || "sản phẩm")}</span><span class="ml-1 font-normal">· còn ${escapeHtml(entry.remaining_days)} ngày</span></button>`;
+          })
+          .join("");
+      }
+
+      function openEligibleReviewFromButton(button) {
+        const entry = eligibleReviewFor(
+          { order_id: button.dataset.orderId },
+          { product_id: button.dataset.productId },
+        );
+        if (entry) openReviewComposer(entry);
       }
 
       function createOrderCardMarkup(order, viewMode) {
@@ -11217,12 +12060,16 @@
         const condition = item.condition_score == null
           ? `Vòng #${escapeHtml(item.cycle || 1)}`
           : `${escapeHtml(item.condition_score)}% · Vòng #${escapeHtml(item.cycle || 1)}`;
+        const reviewActions = `<div data-order-review-actions class="grid gap-2">${reviewActionsMarkup(order)}</div>`;
+        const sellerProfileAction = item.seller_id
+          ? `<button type="button" data-seller-id="${escapeHtml(item.seller_id)}" onclick="openSellerProfile(this.dataset.sellerId)" class="min-h-11 w-full rounded-xl border border-slate-200 px-3 text-left text-xs font-semibold text-eco-700">Hồ sơ người bán · ${escapeHtml(orderSellerName(item))}</button>`
+          : "";
 
         if (viewMode === "list") {
-          return `<button type="button" data-order-open="${orderId}" onclick="openOrderDetails(this.dataset.orderOpen)" class="orders-order-card flex w-full flex-row items-center gap-4 rounded-2xl p-3 text-left sm:p-4"><img src="${image}" alt="${title}" loading="lazy" decoding="async" onerror="handleImageFallback(this)" class="h-24 w-24 shrink-0 rounded-xl bg-sand-50 object-cover"><span class="min-w-0 flex-1"><span class="block text-xs text-ink-500">#${orderId} · ${escapeHtml(formatOrderDate(order.created_at))}</span><span class="mt-1 block line-clamp-2 font-bold text-ink-900">${title}</span><span class="mt-1 block truncate text-xs text-ink-500">${seller}</span></span><span class="flex shrink-0 flex-col items-end gap-2"><span data-order-list-status class="inline-flex rounded-full px-2.5 py-1 text-[11px] font-bold ${statusClass}">${status}</span><span data-order-list-total class="text-sm font-extrabold text-ink-900">${formatVND(order.total_vnd || 0)}</span><span aria-hidden="true" class="text-eco-700">→</span></span></button>`;
+          return `<div class="grid gap-2"><button type="button" data-order-open="${orderId}" onclick="openOrderDetails(this.dataset.orderOpen)" class="orders-order-card flex w-full flex-row items-center gap-4 rounded-2xl p-3 text-left sm:p-4"><img src="${image}" alt="${title}" loading="lazy" decoding="async" onerror="handleImageFallback(this)" class="h-24 w-24 shrink-0 rounded-xl bg-sand-50 object-cover"><span class="min-w-0 flex-1"><span class="block text-xs text-ink-500">#${orderId} · ${escapeHtml(formatOrderDate(order.created_at))}</span><span class="mt-1 block line-clamp-2 font-bold text-ink-900">${title}</span><span class="mt-1 block truncate text-xs text-ink-500">${seller}</span></span><span class="flex shrink-0 flex-col items-end gap-2"><span data-order-list-status class="inline-flex rounded-full px-2.5 py-1 text-[11px] font-bold ${statusClass}">${status}</span><span data-order-list-total class="text-sm font-extrabold text-ink-900">${formatVND(order.total_vnd || 0)}</span><span aria-hidden="true" class="text-eco-700">→</span></span></button>${reviewActions}${sellerProfileAction}</div>`;
         }
 
-        return `<button type="button" data-order-open="${orderId}" onclick="openOrderDetails(this.dataset.orderOpen)" class="orders-order-card group w-full overflow-hidden rounded-2xl text-left"><span class="relative block aspect-[4/5] overflow-hidden rounded-t-2xl bg-sand-50"><img src="${image}" alt="${title}" loading="lazy" decoding="async" class="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"><span data-order-list-status class="absolute left-3 top-3 inline-flex max-w-[65%] rounded-full px-2.5 py-1.5 text-[11px] font-bold ${statusClass}">${status}</span><span class="absolute right-3 top-3 rounded-full bg-slate-950/70 px-2.5 py-1.5 text-[11px] font-semibold text-white">${condition}</span>${moreItems}</span><span class="block p-4"><span class="flex items-center justify-between gap-3 text-xs text-ink-500"><span class="truncate font-semibold text-ink-700">#${orderId}</span><span class="shrink-0">${escapeHtml(formatOrderDate(order.created_at))}</span></span><span class="mt-2 block line-clamp-2 min-h-10 font-bold text-ink-900">${title}</span><span class="mt-1 block truncate text-xs text-ink-500">${seller}</span><span class="mt-4 flex items-center justify-between gap-3 border-t border-slate-100 pt-3"><span data-order-list-total class="text-sm font-extrabold text-ink-900">${formatVND(order.total_vnd || 0)}</span><span data-order-list-points class="rounded-full bg-eco-50 px-2.5 py-1 text-[11px] font-bold text-eco-800">+${Math.max(0, Number(order.points_earned) || 0)} ĐX</span><span class="shrink-0 text-xs font-bold text-eco-700">Chi tiết →</span></span></span></button>`;
+        return `<div class="grid gap-2"><button type="button" data-order-open="${orderId}" onclick="openOrderDetails(this.dataset.orderOpen)" class="orders-order-card group w-full overflow-hidden rounded-2xl text-left"><span class="relative block aspect-[4/5] overflow-hidden rounded-t-2xl bg-sand-50"><img src="${image}" alt="${title}" loading="lazy" decoding="async" class="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"><span data-order-list-status class="absolute left-3 top-3 inline-flex max-w-[65%] rounded-full px-2.5 py-1.5 text-[11px] font-bold ${statusClass}">${status}</span><span class="absolute right-3 top-3 rounded-full bg-slate-950/70 px-2.5 py-1.5 text-[11px] font-semibold text-white">${condition}</span>${moreItems}</span><span class="block p-4"><span class="flex items-center justify-between gap-3 text-xs text-ink-500"><span class="truncate font-semibold text-ink-700">#${orderId}</span><span class="shrink-0">${escapeHtml(formatOrderDate(order.created_at))}</span></span><span class="mt-2 block line-clamp-2 min-h-10 font-bold text-ink-900">${title}</span><span class="mt-1 block truncate text-xs text-ink-500">${seller}</span><span class="mt-4 flex items-center justify-between gap-3 border-t border-slate-100 pt-3"><span data-order-list-total class="text-sm font-extrabold text-ink-900">${formatVND(order.total_vnd || 0)}</span><span data-order-list-points class="rounded-full bg-eco-50 px-2.5 py-1 text-[11px] font-bold text-eco-800">+${Math.max(0, Number(order.points_earned) || 0)} ĐX</span><span class="shrink-0 text-xs font-bold text-eco-700">Chi tiết →</span></span></span></button>${reviewActions}${sellerProfileAction}</div>`;
       }
 
       function parseOrderUtc(value) {
@@ -11279,10 +12126,17 @@
           const condition = item.condition_score == null
             ? "Chưa có thông tin"
             : `${escapeHtml(item.condition_label || "Độ mới")} ${escapeHtml(item.condition_score)}%`;
+          const reviewEntry = eligibleReviewFor(order, item);
+          const reviewAction = reviewEntry
+            ? `<button type="button" data-order-id="${escapeHtml(order.order_id)}" data-product-id="${escapeHtml(item.product_id)}" onclick="openEligibleReviewFromButton(this)" class="min-h-11 rounded-xl border border-eco-300 bg-eco-50 px-3 py-2 text-xs font-bold text-eco-800">★ Đánh giá · còn ${escapeHtml(reviewEntry.remaining_days)} ngày</button>`
+            : "";
           const message = item.seller_id
             ? `<button type="button" data-product-id="${escapeHtml(item.product_id)}" onclick="openSellerConversation(this.dataset.productId)" class="min-h-11 rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-ink-700">Nhắn tin người bán</button>`
             : "";
-          return `<article class="flex flex-col gap-4 border-t border-slate-100 py-5 sm:flex-row"><img src="${escapeHtml(orderImageUrl(item))}" alt="${escapeHtml(item.title)}" loading="lazy" decoding="async" onerror="handleImageFallback(this)" class="h-28 w-28 shrink-0 rounded-2xl bg-sand-50 object-cover"><div class="min-w-0 flex-1"><div class="flex flex-wrap items-start justify-between gap-2"><h4 class="max-w-2xl break-words font-bold text-base text-ink-900">${escapeHtml(item.title)}</h4><span class="text-sm font-extrabold text-ink-900">${formatVND(item.price)}</span></div><p class="mt-2 text-sm text-ink-600">Người bán: ${escapeHtml(orderSellerName(item))}</p><p class="mt-1 text-xs text-ink-600">Kích cỡ ${escapeHtml(item.size || "—")} · ${escapeHtml(condition)} · ${escapeHtml(item.material || "Chưa rõ chất liệu")} · Vòng #${escapeHtml(item.cycle || 1)}</p><p class="mt-1 text-xs text-ink-500">Màu: ${escapeHtml(item.color || "—")}</p><div class="mt-3 flex flex-wrap gap-2">${message}${consign}${complaintAction}</div></div></article>`;
+          const sellerName = item.seller_id
+            ? `<button type="button" class="font-semibold text-eco-700 underline-offset-2 hover:underline" data-seller-id="${escapeHtml(item.seller_id)}" onclick="openSellerProfile(this.dataset.sellerId)">${escapeHtml(orderSellerName(item))}</button>`
+            : escapeHtml(orderSellerName(item));
+          return `<article class="flex flex-col gap-4 border-t border-slate-100 py-5 sm:flex-row"><img src="${escapeHtml(orderImageUrl(item))}" alt="${escapeHtml(item.title)}" loading="lazy" decoding="async" onerror="handleImageFallback(this)" class="h-28 w-28 shrink-0 rounded-2xl bg-sand-50 object-cover"><div class="min-w-0 flex-1"><div class="flex flex-wrap items-start justify-between gap-2"><h4 class="max-w-2xl break-words font-bold text-base text-ink-900">${escapeHtml(item.title)}</h4><span class="text-sm font-extrabold text-ink-900">${formatVND(item.price)}</span></div><p class="mt-2 text-sm text-ink-600">Người bán: ${sellerName}</p><p class="mt-1 text-xs text-ink-600">Kích cỡ ${escapeHtml(item.size || "—")} · ${escapeHtml(condition)} · ${escapeHtml(item.material || "Chưa rõ chất liệu")} · Vòng #${escapeHtml(item.cycle || 1)}</p><p class="mt-1 text-xs text-ink-500">Màu: ${escapeHtml(item.color || "—")}</p><div class="mt-3 flex flex-wrap gap-2">${message}${consign}${complaintAction}${reviewAction}</div></div></article>`;
         }).join("");
       }
 
@@ -11849,6 +12703,7 @@
                 condition_percent: item.condition_score,
               })),
             }));
+          void loadEligibleReviews();
           response.items.forEach((order) => {
             const before = oldStatuses.get(order.order_id);
             if (silent && before && before !== order.order_status) {
@@ -12596,7 +13451,7 @@
                   <p class="mt-1 text-xs text-ink-500">${escapeHtml(listing.category)} • Size ${escapeHtml(listing.size)} • ${escapeHtml(listing.color)}</p>
                   <p class="mt-1 text-sm font-bold text-eco-700">${formatVND(listing.price)}</p>
                 </div>
-                <div class="shrink-0">${action}</div>
+                <div class="flex shrink-0 flex-col gap-2">${action}<button type="button" class="min-h-11 rounded-xl border border-eco-300 px-3 text-xs font-bold text-eco-700" data-seller-id="${escapeHtml(state.user?.id || "")}" onclick="openSellerProfile(this.dataset.sellerId)">Quản lý đánh giá</button></div>
               </article>
             `;
           })
@@ -14876,6 +15731,7 @@
 
         const modalIds = [
           "product-modal",
+          "seller-review-modal",
           "reconsign-modal",
           "complaint-modal",
           "auth-modal",
@@ -14921,6 +15777,7 @@
             if (event.target !== modal) return;
             if (modal.id === "reconsign-modal") closeReconsignModal();
             else if (modal.id === "complaint-modal") closeComplaintModal();
+            else if (modal.id === "seller-review-modal") closeSellerReviewModal();
             else if (modal.id === "auth-modal") closeAuthModal();
             else if (modal.id === "cart-drawer") toggleCart(false);
             else modal.classList.add("hidden");
@@ -14933,6 +15790,7 @@
             event.preventDefault();
             if (activeModal.id === "reconsign-modal") closeReconsignModal();
             else if (activeModal.id === "complaint-modal") closeComplaintModal();
+            else if (activeModal.id === "seller-review-modal") closeSellerReviewModal();
             else if (activeModal.id === "auth-modal") closeAuthModal();
             else if (activeModal.id === "cart-drawer") toggleCart(false);
             else activeModal.classList.add("hidden");
