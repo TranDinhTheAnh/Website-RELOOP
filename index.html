@@ -11161,6 +11161,10 @@
           state.user && p.seller_id && p.seller_id === state.user.id,
         );
         const productId = escapeHtml(p.id);
+        const sellerReviewLine = sellerRatingMarkup(
+          p.seller_id,
+          p.review_summary,
+        );
 
         const modal = document.getElementById("product-modal");
         const box = document.getElementById("product-modal-content");
