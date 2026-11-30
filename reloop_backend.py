@@ -20,6 +20,8 @@ import random
 import hashlib
 import secrets
 import sqlite3
+import csv
+import io
 import threading
 import time
 import re
@@ -29,6 +31,7 @@ import urllib.error
 import urllib.request
 from urllib.parse import quote
 from datetime import datetime, timedelta, timezone
+from decimal import Decimal, ROUND_FLOOR
 from typing import Optional, List, Dict, Any, Literal
 from contextlib import contextmanager
 
@@ -47,7 +50,7 @@ from fastapi import (
 )
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse
-from pydantic import BaseModel, Field, ValidationError, field_validator
+from pydantic import BaseModel, Field, ValidationError, field_validator, model_validator
 import psycopg
 import boto3
 from botocore.config import Config
@@ -72,7 +75,7 @@ RELOOP_CORS_ORIGINS = tuple(
     origin.strip().rstrip("/")
     for origin in os.getenv(
         "RELOOP_CORS_ORIGINS",
-        "https://website-reloop-1.onrender.com,http://localhost:8080,http://127.0.0.1:8080",
+        "https://website-reloop-1.onrender.com,https://reloop.help,https://www.reloop.help,http://localhost:8080,http://127.0.0.1:8080",
     ).split(",")
     if origin.strip()
 )
@@ -110,7 +113,20 @@ ORDER_RESERVATION_MINUTES = 15
 ORDER_SIM_STEP_SECONDS = max(
     20, min(30, int(os.getenv("ORDER_SIM_STEP_SECONDS", "25")))
 )
+ORDER_SIMULATION_ENABLED = os.getenv("ORDER_SIMULATION_ENABLED", "1") == "1"
 PAYMENT_SIMULATION_ENABLED = os.getenv("PAYMENT_SIMULATION_ENABLED", "1") == "1"
+try:
+    SELLER_PAYOUT_SIM_SECONDS = max(
+        3, min(30, int(os.getenv("SELLER_PAYOUT_SIM_SECONDS", "5")))
+    )
+except ValueError as error:
+    raise RuntimeError("SELLER_PAYOUT_SIM_SECONDS must be an integer between 3 and 30.") from error
+try:
+    PLATFORM_FEE_RATE = float(os.getenv("PLATFORM_FEE_RATE", "0.05"))
+except ValueError as error:
+    raise RuntimeError("PLATFORM_FEE_RATE must be a number between 0 and 1.") from error
+if not 0 <= PLATFORM_FEE_RATE <= 1:
+    raise RuntimeError("PLATFORM_FEE_RATE must be a number between 0 and 1.")
 LOGIN_MAX_FAILED_ATTEMPTS = 10
 LOGIN_ATTEMPT_WINDOW = timedelta(minutes=15)
 EMAIL_VERIFICATION_TOKEN_TTL = timedelta(hours=24)
@@ -1354,6 +1370,23 @@ def init_db():
             except sqlite3.OperationalError as error:
                 if "duplicate column name" not in str(error).lower():
                     raise
+        seller_profile_columns = (
+            "ALTER TABLE users ADD COLUMN seller_full_name TEXT",
+            "ALTER TABLE users ADD COLUMN seller_phone TEXT",
+            "ALTER TABLE users ADD COLUMN seller_pickup_address TEXT",
+            "ALTER TABLE users ADD COLUMN seller_bank_name TEXT",
+            "ALTER TABLE users ADD COLUMN seller_bank_account_number TEXT",
+            "ALTER TABLE users ADD COLUMN seller_bank_account_name TEXT",
+        )
+        for column_sql in seller_profile_columns:
+            if DATABASE_URL:
+                cursor.execute(column_sql.replace(" ADD COLUMN ", " ADD COLUMN IF NOT EXISTS "))
+            else:
+                try:
+                    cursor.execute(column_sql)
+                except sqlite3.OperationalError as error:
+                    if "duplicate column name" not in str(error).lower():
+                        raise
         cursor.execute("""
             CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email_lower
             ON users (LOWER(email))
@@ -1418,6 +1451,18 @@ def init_db():
                 created_at TEXT NOT NULL
             )
         """)
+        product_columns = (
+            "ALTER TABLE products ADD COLUMN description TEXT NOT NULL DEFAULT ''",
+        )
+        for column_sql in product_columns:
+            if DATABASE_URL:
+                cursor.execute(column_sql.replace(" ADD COLUMN ", " ADD COLUMN IF NOT EXISTS "))
+            else:
+                try:
+                    cursor.execute(column_sql)
+                except sqlite3.OperationalError as error:
+                    if "duplicate column name" not in str(error).lower():
+                        raise
 
         # 4. Bảng Tủ đồ số cá nhân (Digital Wardrobe & Purchased History)
         cursor.execute("""
@@ -1497,6 +1542,290 @@ def init_db():
             "CREATE INDEX IF NOT EXISTS idx_order_status_history_order_created "
             "ON order_status_history (order_id, created_at)"
         )
+        if DATABASE_URL:
+            cursor.execute(
+                "ALTER TABLE order_status_history ADD COLUMN IF NOT EXISTS seller_id TEXT"
+            )
+        else:
+            try:
+                cursor.execute(
+                    "ALTER TABLE order_status_history ADD COLUMN seller_id TEXT"
+                )
+            except sqlite3.OperationalError as error:
+                if "duplicate column name" not in str(error).lower():
+                    raise
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS order_items (
+                id TEXT PRIMARY KEY,
+                order_id TEXT NOT NULL,
+                product_id TEXT NOT NULL,
+                seller_id TEXT,
+                title_snapshot TEXT NOT NULL,
+                price_vnd INTEGER NOT NULL,
+                created_at TEXT NOT NULL,
+                UNIQUE (order_id, product_id)
+            )
+        """)
+        cursor.execute(
+            "CREATE INDEX IF NOT EXISTS idx_order_items_seller_created "
+            "ON order_items (seller_id, created_at DESC, order_id)"
+        )
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS seller_ledger (
+                id TEXT PRIMARY KEY,
+                seller_id TEXT NOT NULL,
+                order_item_id TEXT,
+                complaint_id TEXT,
+                payout_id TEXT,
+                type TEXT NOT NULL CHECK (type IN ('sale', 'fee', 'refund', 'payout')),
+                amount_vnd INTEGER NOT NULL,
+                created_at TEXT NOT NULL
+            )
+        """)
+        cursor.execute(
+            "CREATE INDEX IF NOT EXISTS idx_seller_ledger_seller_created "
+            "ON seller_ledger (seller_id, created_at DESC, id DESC)"
+        )
+        cursor.execute(
+            """
+            CREATE UNIQUE INDEX IF NOT EXISTS idx_seller_ledger_item_type
+            ON seller_ledger (order_item_id, type)
+            WHERE order_item_id IS NOT NULL AND type IN ('sale', 'fee')
+            """
+        )
+        cursor.execute(
+            """
+            CREATE UNIQUE INDEX IF NOT EXISTS idx_seller_ledger_complaint_refund
+            ON seller_ledger (complaint_id)
+            WHERE complaint_id IS NOT NULL AND type = 'refund'
+            """
+        )
+        cursor.execute(
+            """
+            CREATE UNIQUE INDEX IF NOT EXISTS idx_seller_ledger_payout
+            ON seller_ledger (payout_id)
+            WHERE payout_id IS NOT NULL AND type = 'payout'
+            """
+        )
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS seller_payouts (
+                id TEXT PRIMARY KEY,
+                seller_id TEXT NOT NULL,
+                amount_vnd INTEGER NOT NULL,
+                status TEXT NOT NULL CHECK (status IN ('processing', 'paid')),
+                created_at TEXT NOT NULL,
+                paid_at TEXT
+            )
+        """)
+        cursor.execute(
+            "CREATE INDEX IF NOT EXISTS idx_seller_payouts_seller_status_created "
+            "ON seller_payouts (seller_id, status, created_at DESC)"
+        )
+        cursor.execute(
+            """
+            SELECT oi.id, oi.seller_id, oi.price_vnd, o.completed_at, o.created_at
+            FROM order_items oi
+            JOIN orders o ON o.id = oi.order_id
+            WHERE oi.seller_id IS NOT NULL AND o.order_status = 'completed'
+            """
+        )
+        for item in cursor.fetchall():
+            price_vnd = max(0, int(item["price_vnd"] or 0))
+            fee_vnd = _platform_fee_vnd(price_vnd)
+            created_at = item["completed_at"] or item["created_at"]
+            cursor.execute(
+                """
+                INSERT INTO seller_ledger (
+                    id, seller_id, order_item_id, type, amount_vnd, created_at
+                ) VALUES (?, ?, ?, 'sale', ?, ?)
+                ON CONFLICT DO NOTHING
+                """,
+                (
+                    f"seller-sale-{item['id']}",
+                    item["seller_id"],
+                    item["id"],
+                    price_vnd,
+                    created_at,
+                ),
+            )
+            cursor.execute(
+                """
+                INSERT INTO seller_ledger (
+                    id, seller_id, order_item_id, type, amount_vnd, created_at
+                ) VALUES (?, ?, ?, 'fee', ?, ?)
+                ON CONFLICT DO NOTHING
+                """,
+                (
+                    f"seller-fee-{item['id']}",
+                    item["seller_id"],
+                    item["id"],
+                    -fee_vnd,
+                    created_at,
+                ),
+            )
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS seller_shipments (
+                id TEXT PRIMARY KEY,
+                order_id TEXT NOT NULL,
+                seller_id TEXT NOT NULL,
+                status TEXT NOT NULL,
+                carrier_name TEXT,
+                tracking_code TEXT,
+                shipped_at TEXT,
+                simulated INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL,
+                UNIQUE (order_id, seller_id)
+            )
+        """)
+        if DATABASE_URL:
+            cursor.execute(
+                "ALTER TABLE seller_shipments ADD COLUMN IF NOT EXISTS simulated INTEGER NOT NULL DEFAULT 0"
+            )
+        else:
+            try:
+                cursor.execute(
+                    "ALTER TABLE seller_shipments ADD COLUMN simulated INTEGER NOT NULL DEFAULT 0"
+                )
+            except sqlite3.OperationalError as error:
+                if "duplicate column name" not in str(error).lower():
+                    raise
+        if ORDER_SIMULATION_ENABLED:
+            cursor.execute(
+                """
+                UPDATE seller_shipments SET simulated = 1
+                WHERE status = 'pending_confirmation'
+                  AND EXISTS (
+                      SELECT 1 FROM orders o
+                      WHERE o.id = seller_shipments.order_id
+                        AND o.sim_started_at IS NOT NULL
+                        AND o.order_status = 'pending_confirmation'
+                  )
+                """
+            )
+        cursor.execute(
+            "CREATE INDEX IF NOT EXISTS idx_seller_shipments_seller_status_created "
+            "ON seller_shipments (seller_id, status, created_at DESC)"
+        )
+        cursor.execute(
+            "CREATE INDEX IF NOT EXISTS idx_seller_shipments_order "
+            "ON seller_shipments (order_id)"
+        )
+
+        cursor.execute("SELECT id, items_json, created_at FROM orders")
+        legacy_orders = [dict(row) for row in cursor.fetchall()]
+        for legacy_order in legacy_orders:
+            try:
+                product_ids = json.loads(legacy_order.get("items_json") or "[]")
+            except (TypeError, json.JSONDecodeError):
+                logger.warning(
+                    "Skipping malformed item data while migrating legacy order %s.",
+                    legacy_order["id"],
+                )
+                continue
+            if not isinstance(product_ids, list):
+                logger.warning(
+                    "Skipping malformed item data while migrating legacy order %s.",
+                    legacy_order["id"],
+                )
+                continue
+            for product_id in dict.fromkeys(
+                value for value in product_ids if isinstance(value, str)
+            ):
+                cursor.execute(
+                    "SELECT seller_id, title, price FROM products WHERE id = ?",
+                    (product_id,),
+                )
+                product = cursor.fetchone()
+                if not product:
+                    continue
+                cursor.execute(
+                    """
+                    INSERT INTO order_items (
+                        id, order_id, product_id, seller_id, title_snapshot,
+                        price_vnd, created_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?)
+                    ON CONFLICT (order_id, product_id) DO NOTHING
+                    """,
+                    (
+                        f"oi-{uuid.uuid4().hex}",
+                        legacy_order["id"],
+                        product_id,
+                        product["seller_id"],
+                        product["title"],
+                        product["price"],
+                        legacy_order["created_at"],
+                    ),
+                )
+
+        cursor.execute(
+            """
+            SELECT o.id, o.order_status, o.carrier_name, o.tracking_code,
+                   o.sim_started_at, o.created_at, o.completed_at,
+                   oi.seller_id
+            FROM orders o
+            JOIN order_items oi ON oi.order_id = o.id
+            WHERE oi.seller_id IS NOT NULL
+            GROUP BY o.id, o.order_status, o.carrier_name, o.tracking_code,
+                     o.sim_started_at, o.created_at, o.completed_at, oi.seller_id
+            """
+        )
+        legacy_shipments = [dict(row) for row in cursor.fetchall()]
+        for legacy_shipment in legacy_shipments:
+            order_status = legacy_shipment.get("order_status") or "pending_confirmation"
+            status = {
+                "pending_payment": "pending_confirmation",
+                "confirmed": "completed",
+                "expired": "cancelled",
+            }.get(order_status, order_status)
+            if status not in {
+                "pending_confirmation", "preparing", "shipping",
+                "out_for_delivery", "delivered", "completed",
+                "cancelled", "expired",
+            }:
+                status = "pending_confirmation"
+            shipped_at = None
+            if status in {"shipping", "out_for_delivery", "delivered"}:
+                shipped_at = (
+                    legacy_shipment.get("sim_started_at")
+                    or legacy_shipment.get("created_at")
+                )
+            elif status == "completed":
+                shipped_at = (
+                    legacy_shipment.get("completed_at")
+                    or legacy_shipment.get("created_at")
+                )
+            cursor.execute(
+                """
+                INSERT INTO seller_shipments (
+                    id, order_id, seller_id, status, carrier_name, tracking_code,
+                    shipped_at, simulated, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?)
+                ON CONFLICT (order_id, seller_id) DO NOTHING
+                """,
+                (
+                    f"ss-{uuid.uuid4().hex}",
+                    legacy_shipment["id"],
+                    legacy_shipment["seller_id"],
+                    status,
+                    legacy_shipment.get("carrier_name"),
+                    legacy_shipment.get("tracking_code"),
+                    shipped_at,
+                    legacy_shipment.get("created_at") or datetime.utcnow().isoformat(),
+                ),
+            )
+        if ORDER_SIMULATION_ENABLED:
+            cursor.execute(
+                """
+                UPDATE seller_shipments SET simulated = 1
+                WHERE status = 'pending_confirmation'
+                  AND EXISTS (
+                      SELECT 1 FROM orders o
+                      WHERE o.id = seller_shipments.order_id
+                        AND o.sim_started_at IS NOT NULL
+                        AND o.order_status = 'pending_confirmation'
+                  )
+                """
+            )
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS payments (
                 id TEXT PRIMARY KEY,
@@ -1722,6 +2051,18 @@ def init_db():
                 ))
             )
         """)
+        if DATABASE_URL:
+            cursor.execute(
+                "ALTER TABLE complaints ADD COLUMN IF NOT EXISTS refund_amount_vnd INTEGER"
+            )
+        else:
+            try:
+                cursor.execute(
+                    "ALTER TABLE complaints ADD COLUMN refund_amount_vnd INTEGER"
+                )
+            except sqlite3.OperationalError as error:
+                if "duplicate column name" not in str(error).lower():
+                    raise
         cursor.execute("""
             CREATE INDEX IF NOT EXISTS idx_complaints_buyer_created
             ON complaints (buyer_id, created_at DESC)
@@ -2108,6 +2449,7 @@ class PasswordResetRequest(BaseModel):
 
 class CreateListingRequest(BaseModel):
     title: str = Field(..., min_length=3, max_length=120)
+    description: str = Field(default="", max_length=2000)
     category: str = Field(..., min_length=1, max_length=40)
     size: str = Field(default="M", min_length=1, max_length=16)
     color: str = Field(..., min_length=1, max_length=80)
@@ -2123,7 +2465,7 @@ class CreateListingRequest(BaseModel):
     image_url: str = Field(..., min_length=10, max_length=14_000_000)
 
     @field_validator(
-        "title", "category", "size", "color", "material", "condition_label", "ai_note",
+        "title", "description", "category", "size", "color", "material", "condition_label", "ai_note",
         mode="before",
     )
     @classmethod
@@ -2286,15 +2628,149 @@ def _set_order_status(
     return True
 
 
+def _advance_simulated_seller_order(
+    cursor: sqlite3.Cursor, order_id: str, now: datetime
+) -> None:
+    if not ORDER_SIMULATION_ENABLED:
+        return
+    cursor.execute(
+        """
+        SELECT sim_started_at, order_status FROM orders
+        WHERE id = ? AND sim_started_at IS NOT NULL
+          AND order_status NOT IN ('pending_payment', 'completed', 'cancelled', 'expired')
+        """,
+        (order_id,),
+    )
+    order = cursor.fetchone()
+    if not order:
+        return
+    started = _utc_naive_datetime(order["sim_started_at"])
+    if not started:
+        return
+    target = min(
+        max(0, int((now - started).total_seconds() // ORDER_SIM_STEP_SECONDS)),
+        len(ORDER_SIM_STATUSES) - 1,
+    )
+    cursor.execute(
+        """
+        SELECT id, seller_id, status FROM seller_shipments
+        WHERE order_id = ? AND simulated = 1
+          AND status IN ('pending_confirmation', 'preparing', 'shipping', 'out_for_delivery')
+        """,
+        (order_id,),
+    )
+    shipments = [dict(row) for row in cursor.fetchall()]
+    for shipment in shipments:
+        try:
+            current = ORDER_SIM_STATUSES.index(shipment["status"])
+        except ValueError:
+            continue
+        for index in range(current + 1, target + 1):
+            previous = ORDER_SIM_STATUSES[index - 1]
+            next_status = ORDER_SIM_STATUSES[index]
+            at = started + timedelta(seconds=index * ORDER_SIM_STEP_SECONDS)
+            if next_status == "shipping":
+                tracking_code = "RLX" + "".join(
+                    random.choices("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789", k=9)
+                )
+                courier_phone = f"0900 000 {random.randint(100, 999)}"
+                cursor.execute(
+                    """
+                    UPDATE seller_shipments
+                    SET status = ?, carrier_name = 'RE:LOOP Express',
+                        tracking_code = ?, shipped_at = ?
+                    WHERE id = ? AND status = ? AND simulated = 1
+                    """,
+                    (
+                        next_status,
+                        tracking_code,
+                        at.isoformat(),
+                        shipment["id"],
+                        previous,
+                    ),
+                )
+                if cursor.rowcount == 1:
+                    cursor.execute(
+                        """
+                        UPDATE orders
+                        SET carrier_name = 'RE:LOOP Express', tracking_code = ?,
+                            courier_name = ?, courier_phone = ?
+                        WHERE id = ?
+                        """,
+                        (
+                            tracking_code,
+                            random.choice(MOCK_COURIER_NAMES),
+                            courier_phone,
+                            order_id,
+                        ),
+                    )
+            else:
+                cursor.execute(
+                    """
+                    UPDATE seller_shipments SET status = ?
+                    WHERE id = ? AND status = ? AND simulated = 1
+                    """,
+                    (next_status, shipment["id"], previous),
+                )
+            if cursor.rowcount != 1:
+                break
+            _record_seller_order_step(
+                cursor,
+                order_id,
+                shipment["seller_id"],
+                ORDER_SIM_NOTES[next_status],
+                at,
+            )
+            _notify_order_buyer(
+                cursor,
+                order_id,
+                "seller_shipping_update",
+                "Cập nhật vận chuyển đơn hàng",
+                (
+                    "Đơn hàng đang được giao."
+                    if next_status != "delivered"
+                    else "Đơn hàng đã được giao đến người nhận."
+                ),
+                at,
+            )
+            if next_status == "delivered":
+                cursor.execute(
+                    """
+                    UPDATE orders SET delivered_at = ?
+                    WHERE id = ? AND order_status = 'delivered'
+                    """,
+                    (at.isoformat(), order_id),
+                )
+
+
 def _advance_simulated_orders(
     cursor: sqlite3.Cursor, user_id: str, now: datetime
 ) -> None:
+    if not ORDER_SIMULATION_ENABLED:
+        return
+    cursor.execute(
+        """
+        SELECT DISTINCT o.id
+        FROM orders o
+        JOIN seller_shipments ss ON ss.order_id = o.id AND ss.simulated = 1
+        WHERE o.user_id = ? AND o.sim_started_at IS NOT NULL
+          AND o.order_status IN (
+              'pending_confirmation', 'preparing', 'shipping', 'out_for_delivery'
+          )
+        """,
+        (user_id,),
+    )
+    for row in cursor.fetchall():
+        _advance_simulated_seller_order(cursor, row["id"], now)
     placeholders = ",".join("?" for _ in ORDER_SIM_STATUSES[:-1])
     cursor.execute(
         f"""
-        SELECT * FROM orders
+        SELECT * FROM orders o
         WHERE user_id = ? AND sim_started_at IS NOT NULL
           AND order_status IN ({placeholders})
+          AND NOT EXISTS (
+              SELECT 1 FROM seller_shipments ss WHERE ss.order_id = o.id
+          )
         """,
         (user_id, *ORDER_SIM_STATUSES[:-1]),
     )
@@ -2350,9 +2826,189 @@ def _advance_simulated_orders(
                 )
 
 
+def _seller_order_status_from_shipments(cursor: sqlite3.Cursor, order_id: str) -> Optional[str]:
+    cursor.execute(
+        "SELECT status FROM seller_shipments WHERE order_id = ?",
+        (order_id,),
+    )
+    statuses = [row["status"] for row in cursor.fetchall()]
+    if not statuses:
+        return None
+    status_order = {
+        "pending_confirmation": 0,
+        "preparing": 1,
+        "shipping": 2,
+        "out_for_delivery": 3,
+        "delivered": 4,
+        "completed": 5,
+    }
+    active_statuses = [status for status in statuses if status in status_order]
+    return min(active_statuses, key=status_order.get) if active_statuses else None
+
+
+def _sync_seller_order_status(cursor: sqlite3.Cursor, order_id: str) -> Optional[str]:
+    cursor.execute("SELECT order_status FROM orders WHERE id = ?", (order_id,))
+    order = cursor.fetchone()
+    if not order:
+        return None
+    current_status = order["order_status"]
+    if current_status in {"pending_payment", "completed", "cancelled", "expired"}:
+        return current_status
+    target_status = _seller_order_status_from_shipments(cursor, order_id)
+    if not target_status:
+        return current_status
+    if target_status != current_status:
+        cursor.execute(
+            """
+            UPDATE orders SET order_status = ?
+            WHERE id = ? AND order_status NOT IN (
+                'pending_payment', 'completed', 'cancelled', 'expired'
+            )
+            """,
+            (target_status, order_id),
+        )
+    return target_status
+
+
+def _record_seller_order_step(
+    cursor: sqlite3.Cursor,
+    order_id: str,
+    seller_id: str,
+    note: str,
+    at: datetime,
+) -> Optional[str]:
+    status = _sync_seller_order_status(cursor, order_id)
+    if status:
+        cursor.execute(
+            """
+            INSERT INTO order_status_history (
+                id, order_id, status, note, created_at, seller_id
+            ) VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            (
+                f"osh-{uuid.uuid4().hex}",
+                order_id,
+                status,
+                note,
+                at.isoformat(),
+                seller_id,
+            ),
+        )
+    return status
+
+
+def _notify_order_buyer(
+    cursor: sqlite3.Cursor,
+    order_id: str,
+    notification_type: str,
+    title: str,
+    message: str,
+    at: datetime,
+    product_id: Optional[str] = None,
+) -> None:
+    cursor.execute("SELECT user_id FROM orders WHERE id = ?", (order_id,))
+    order = cursor.fetchone()
+    if not order:
+        return
+    cursor.execute(
+        """
+        INSERT INTO notifications (
+            id, user_id, notification_type, title, message, product_id,
+            order_id, is_read, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?)
+        """,
+        (
+            f"noti-{uuid.uuid4().hex}",
+            order["user_id"],
+            notification_type,
+            title,
+            message,
+            product_id,
+            order_id,
+            at.isoformat(),
+        ),
+    )
+
+
+def _advance_seller_shipments(
+    cursor: sqlite3.Cursor, order_id: str, now: datetime
+) -> None:
+    if not ORDER_SIMULATION_ENABLED:
+        return
+    cursor.execute(
+        """
+        SELECT id, seller_id, status, shipped_at, carrier_name, tracking_code
+        FROM seller_shipments
+        WHERE order_id = ? AND status IN ('shipping', 'out_for_delivery')
+        """,
+        (order_id,),
+    )
+    shipments = [dict(row) for row in cursor.fetchall()]
+    for shipment in shipments:
+        shipped_at = _utc_naive_datetime(shipment.get("shipped_at"))
+        if not shipped_at:
+            continue
+        elapsed_steps = max(
+            0, int((now - shipped_at).total_seconds() // ORDER_SIM_STEP_SECONDS)
+        )
+        current_index = ORDER_SIM_STATUSES.index(shipment["status"])
+        target_index = min(2 + elapsed_steps, len(ORDER_SIM_STATUSES) - 1)
+        for index in range(current_index + 1, target_index + 1):
+            next_status = ORDER_SIM_STATUSES[index]
+            at = shipped_at + timedelta(seconds=(index - 2) * ORDER_SIM_STEP_SECONDS)
+            cursor.execute(
+                """
+                UPDATE seller_shipments SET status = ?
+                WHERE id = ? AND status = ?
+                """,
+                (next_status, shipment["id"], ORDER_SIM_STATUSES[index - 1]),
+            )
+            if cursor.rowcount != 1:
+                break
+            _record_seller_order_step(
+                cursor,
+                order_id,
+                shipment["seller_id"],
+                ORDER_SIM_NOTES[next_status],
+                at,
+            )
+            _notify_order_buyer(
+                cursor,
+                order_id,
+                "seller_shipping_update",
+                "Cập nhật vận chuyển đơn hàng",
+                (
+                    "Đơn hàng đang được giao."
+                    if next_status != "delivered"
+                    else "Đơn hàng đã được giao đến người nhận."
+                ),
+                at,
+            )
+            if next_status == "delivered":
+                cursor.execute(
+                    """
+                    UPDATE orders SET delivered_at = ?
+                    WHERE id = ? AND order_status = 'delivered'
+                    """,
+                    (at.isoformat(), order_id),
+                )
+
+
 def _lock_order(cursor: sqlite3.Cursor, order_id: str):
     suffix = " FOR UPDATE" if DATABASE_URL else ""
     cursor.execute("SELECT * FROM orders WHERE id = ?" + suffix, (order_id,))
+    return cursor.fetchone()
+
+
+def _lock_seller_shipment(cursor: sqlite3.Cursor, order_id: str, seller_id: str):
+    suffix = " FOR UPDATE" if DATABASE_URL else ""
+    cursor.execute(
+        """
+        SELECT * FROM seller_shipments
+        WHERE order_id = ? AND seller_id = ?
+        """ + suffix,
+        (order_id, seller_id),
+    )
     return cursor.fetchone()
 
 
@@ -2421,6 +3077,52 @@ def _cancel_order(cursor: sqlite3.Cursor, order_id: str, now: datetime) -> None:
             )
 
 
+def _record_seller_sale_ledger(
+    cursor: sqlite3.Cursor, order_id: str, created_at: str
+) -> None:
+    cursor.execute(
+        """
+        SELECT id, seller_id, price_vnd
+        FROM order_items
+        WHERE order_id = ? AND seller_id IS NOT NULL
+        """,
+        (order_id,),
+    )
+    for item in cursor.fetchall():
+        amount_vnd = max(0, int(item["price_vnd"] or 0))
+        fee_vnd = _platform_fee_vnd(amount_vnd)
+        cursor.execute(
+            """
+            INSERT INTO seller_ledger (
+                id, seller_id, order_item_id, type, amount_vnd, created_at
+            ) VALUES (?, ?, ?, 'sale', ?, ?)
+            ON CONFLICT DO NOTHING
+            """,
+            (
+                f"seller-sale-{item['id']}",
+                item["seller_id"],
+                item["id"],
+                amount_vnd,
+                created_at,
+            ),
+        )
+        cursor.execute(
+            """
+            INSERT INTO seller_ledger (
+                id, seller_id, order_item_id, type, amount_vnd, created_at
+            ) VALUES (?, ?, ?, 'fee', ?, ?)
+            ON CONFLICT DO NOTHING
+            """,
+            (
+                f"seller-fee-{item['id']}",
+                item["seller_id"],
+                item["id"],
+                -fee_vnd,
+                created_at,
+            ),
+        )
+
+
 def _finalize_order(cursor: sqlite3.Cursor, order_id: str, now: datetime) -> bool:
     order_row = _lock_order(cursor, order_id)
     if not order_row:
@@ -2463,6 +3165,7 @@ def _finalize_order(cursor: sqlite3.Cursor, order_id: str, now: datetime) -> boo
     )
     if cursor.rowcount != 1:
         raise HTTPException(status_code=409, detail="Đơn hàng vừa được cập nhật bởi thao tác khác.")
+    _record_seller_sale_ledger(cursor, order_id, now_text)
 
     purchased_at = now.strftime("%d/%m/%Y")
     for product in products:
@@ -2538,6 +3241,13 @@ def _finalize_order(cursor: sqlite3.Cursor, order_id: str, now: datetime) -> boo
             "Người mua đã xác nhận nhận hàng",
             now_text,
         ),
+    )
+    cursor.execute(
+        """
+        UPDATE seller_shipments SET status = 'completed'
+        WHERE order_id = ? AND status = 'delivered'
+        """,
+        (order_id,),
     )
     return True
 
@@ -2644,9 +3354,58 @@ class SellerComplaintResponseRequest(BaseModel):
     note: str = Field(..., min_length=10, max_length=1000)
 
 
+class SellerListingPatchRequest(BaseModel):
+    title: Optional[str] = Field(None, min_length=3, max_length=120)
+    description: Optional[str] = Field(None, max_length=2000)
+    price: Optional[int] = Field(None, ge=30000, le=100000000)
+    original_price: Optional[int] = Field(None, ge=50000, le=100000000)
+    size: Optional[str] = Field(None, min_length=1, max_length=16)
+    color: Optional[str] = Field(None, min_length=1, max_length=80)
+    material: Optional[str] = Field(None, min_length=1, max_length=120)
+    image_url: Optional[str] = Field(None, min_length=10, max_length=14_000_000)
+
+    @model_validator(mode="before")
+    @classmethod
+    def reject_locked_or_unknown_fields(cls, value: Any) -> Any:
+        if not isinstance(value, dict):
+            return value
+        allowed = {
+            "title", "description", "price", "original_price",
+            "size", "color", "material", "image_url",
+        }
+        rejected = set(value) - allowed
+        if rejected:
+            if rejected.intersection({"category", "condition_score", "condition_label", "ai_note"}):
+                raise ValueError("Danh mục và tình trạng AI kiểm định không thể chỉnh sửa.")
+            raise ValueError("Có trường cập nhật không được hỗ trợ.")
+        return value
+
+    @field_validator("title", "description", "size", "color", "material", mode="before")
+    @classmethod
+    def normalize_editable_text(cls, value: Any) -> Any:
+        if isinstance(value, str):
+            return " ".join(re.sub(r"[\x00-\x1f\x7f]", " ", value).split())
+        return value
+
+    @field_validator("image_url", mode="before")
+    @classmethod
+    def validate_updated_image_url(cls, value: Any) -> Any:
+        if not isinstance(value, str):
+            return value
+        image_url = value.strip()
+        if not re.match(
+            r"^(?:https?://|/(?!/)|data:image/(?:jpeg|png|webp);base64,)",
+            image_url,
+            flags=re.IGNORECASE,
+        ):
+            raise ValueError("Ảnh sản phẩm cần là URL HTTP(S) hoặc ảnh JPEG, PNG, WEBP.")
+        return image_url
+
+
 class ResolveComplaintRequest(BaseModel):
     resolution_type: Literal["refund", "partial_refund", "exchange", "rejected"]
     resolution_note: str = Field(..., min_length=10, max_length=1000)
+    refund_amount_vnd: Optional[int] = Field(None, gt=0)
 
 
 class RecommendProductsRequest(BaseModel):
@@ -3807,6 +4566,22 @@ def delete_registered_user(
             (user_id, user_id, user_id),
         )
         cursor.execute(
+            """
+            DELETE FROM seller_ledger
+            WHERE seller_id = ?
+               OR complaint_id IN (
+                   SELECT id FROM complaints WHERE buyer_id = ? OR seller_id = ?
+               )
+               OR order_item_id IN (
+                   SELECT oi.id FROM order_items oi
+                   JOIN orders o ON o.id = oi.order_id
+                   WHERE o.user_id = ?
+               )
+            """,
+            (user_id, user_id, user_id, user_id),
+        )
+        cursor.execute("DELETE FROM seller_payouts WHERE seller_id = ?", (user_id,))
+        cursor.execute(
             "DELETE FROM complaints WHERE buyer_id = ? OR seller_id = ?",
             (user_id, user_id),
         )
@@ -3853,6 +4628,18 @@ def delete_registered_user(
                OR product_id IN (SELECT id FROM products WHERE seller_id = ?)
             """,
             (user_id, user_id),
+        )
+        cursor.execute(
+            """
+            DELETE FROM seller_shipments
+            WHERE seller_id = ?
+               OR order_id IN (SELECT id FROM orders WHERE user_id = ?)
+            """,
+            (user_id, user_id),
+        )
+        cursor.execute(
+            "DELETE FROM order_items WHERE order_id IN (SELECT id FROM orders WHERE user_id = ?)",
+            (user_id,),
         )
         cursor.execute("DELETE FROM orders WHERE user_id = ?", (user_id,))
         for product_id in owned_product_ids - preserved_product_ids:
@@ -5961,10 +6748,10 @@ async def create_marketplace_listing(
     with get_db() as conn:
         cursor = conn.cursor()
         cursor.execute("""
-            INSERT INTO products (id, seller_id, title, category, size, color, material, condition_score, condition_label, ai_note, price, original_price, cycle, points_reward, trend, fit_advice, image_url, status, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 75, 'Minimalist Thanh Lịch', ?, ?, 'available', ?)
+            INSERT INTO products (id, seller_id, title, description, category, size, color, material, condition_score, condition_label, ai_note, price, original_price, cycle, points_reward, trend, fit_advice, image_url, status, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 75, 'Minimalist Thanh Lịch', ?, ?, 'available', ?)
         """, (
-            product_id, user["id"], payload.title, payload.category, payload.size,
+            product_id, user["id"], payload.title, payload.description, payload.category, payload.size,
             payload.color, payload.material, payload.condition_score, payload.condition_label,
             payload.ai_note, payload.price, payload.original_price,
             f"Size {payload.size} chuẩn phom Châu Á, chất liệu {payload.material} thoáng nhẹ.",
@@ -6018,12 +6805,726 @@ def delete_marketplace_product(
     }
 
 
+SELLER_ORDER_STATUSES = (
+    "pending_confirmation",
+    "preparing",
+    "shipping",
+    "out_for_delivery",
+    "delivered",
+    "completed",
+    "cancelled",
+)
+
+
+class SellerProfileUpdatePayload(BaseModel):
+    full_name: str = ""
+    phone: str = ""
+    pickup_address: str = ""
+
+
+class SellerPayoutRequest(BaseModel):
+    amount_vnd: int = Field(..., gt=0)
+
+
+class SellerPayoutAccountUpdatePayload(BaseModel):
+    bank_name: str = ""
+    account_number: str = ""
+    account_name: str = ""
+
+
+class SellerShipmentPayload(BaseModel):
+    carrier_name: str = ""
+    tracking_code: str = ""
+
+
+def _mask_seller_recipient_phone(phone: Optional[str]) -> str:
+    digits = re.sub(r"\D", "", str(phone or ""))
+    if len(digits) == 10:
+        return f"{digits[:2]}xx xxx {digits[-3:]}"
+    if len(digits) > 3:
+        return f"*** *** {digits[-3:]}"
+    return "Đã ẩn"
+
+
+def _platform_fee_vnd(amount_vnd: int) -> int:
+    fee = Decimal(max(0, int(amount_vnd))) * Decimal(str(PLATFORM_FEE_RATE))
+    return int(fee.to_integral_value(rounding=ROUND_FLOOR))
+
+
+def _get_seller_order_or_404(cursor, order_id: str, seller_id: str):
+    cursor.execute(
+        """
+        SELECT o.*, ss.status AS shipment_status,
+               ss.carrier_name AS shipment_carrier_name,
+               ss.tracking_code AS shipment_tracking_code,
+               ss.shipped_at AS shipment_shipped_at,
+               ss.created_at AS shipment_created_at
+        FROM orders o
+        JOIN seller_shipments ss ON ss.order_id = o.id AND ss.seller_id = ?
+        WHERE o.id = ?
+        """,
+        (seller_id, order_id),
+    )
+    row = cursor.fetchone()
+    if not row:
+        raise HTTPException(status_code=404, detail="Không tìm thấy đơn bán của bạn.")
+    return dict(row)
+
+
+def _serialize_seller_order(cursor, order: Dict[str, Any], seller_id: str) -> Dict[str, Any]:
+    cursor.execute(
+        """
+        SELECT product_id, title_snapshot, price_vnd, created_at
+        FROM order_items
+        WHERE order_id = ? AND seller_id = ?
+        ORDER BY created_at ASC, product_id ASC
+        """,
+        (order["id"], seller_id),
+    )
+    items = [dict(row) for row in cursor.fetchall()]
+    sale_total_vnd = sum(int(item["price_vnd"] or 0) for item in items)
+    estimated_fee_vnd = sum(_platform_fee_vnd(item["price_vnd"] or 0) for item in items)
+    cursor.execute(
+        """
+        SELECT status, note, created_at
+        FROM order_status_history
+        WHERE order_id = ? AND (seller_id IS NULL OR seller_id = ?)
+        ORDER BY created_at ASC, id ASC
+        """,
+        (order["id"], seller_id),
+    )
+    timeline = [dict(row) for row in cursor.fetchall()]
+    return {
+        "order_id": order["id"],
+        "created_at": order["created_at"],
+        "order_status": order.get("order_status"),
+        "payment_status": order.get("payment_status"),
+        "payment_method": order.get("payment_method"),
+        "shipment": {
+            "status": order.get("shipment_status"),
+            "carrier_name": order.get("shipment_carrier_name"),
+            "tracking_code": order.get("shipment_tracking_code"),
+            "shipped_at": order.get("shipment_shipped_at"),
+            "created_at": order.get("shipment_created_at"),
+        },
+        "recipient_name": order.get("recipient_name"),
+        "phone_masked": _mask_seller_recipient_phone(order.get("phone")),
+        "shipping_address": order.get("shipping_address"),
+        "sale_total_vnd": sale_total_vnd,
+        "platform_fee_rate": PLATFORM_FEE_RATE,
+        "estimated_fee_vnd": estimated_fee_vnd,
+        "estimated_net_vnd": sale_total_vnd - estimated_fee_vnd,
+        "items": items,
+        "timeline": timeline,
+    }
+
+
+@app.get("/api/seller/profile", summary="Hồ sơ lấy hàng của người bán hiện tại")
+def get_seller_profile(user: Dict[str, Any] = Depends(get_current_user)):
+    with get_db() as conn:
+        cursor = conn.cursor()
+        cursor.execute(
+            """
+            SELECT seller_full_name, seller_phone, seller_pickup_address
+            FROM users WHERE id = ?
+            """,
+            (user["id"],),
+        )
+        profile = cursor.fetchone()
+        if not profile:
+            raise HTTPException(status_code=404, detail="Không tìm thấy hồ sơ người bán.")
+    return {
+        "full_name": profile["seller_full_name"],
+        "phone": profile["seller_phone"],
+        "pickup_address": profile["seller_pickup_address"],
+    }
+
+
+@app.put("/api/seller/profile", summary="Cập nhật hồ sơ lấy hàng của người bán")
+def update_seller_profile(
+    payload: SellerProfileUpdatePayload,
+    user: Dict[str, Any] = Depends(get_current_user),
+):
+    full_name = payload.full_name.strip()
+    pickup_address = payload.pickup_address.strip()
+    if not 2 <= len(full_name) <= 100:
+        raise HTTPException(status_code=422, detail="Họ tên cần có từ 2 đến 100 ký tự.")
+    if not 10 <= len(pickup_address) <= 500:
+        raise HTTPException(
+            status_code=422,
+            detail="Địa chỉ lấy hàng cần có từ 10 đến 500 ký tự.",
+        )
+    normalized_phone = normalize_vietnamese_phone(payload.phone)
+    with get_db() as conn:
+        cursor = conn.cursor()
+        cursor.execute(
+            """
+            UPDATE users
+            SET seller_full_name = ?, seller_phone = ?, seller_pickup_address = ?
+            WHERE id = ?
+            """,
+            (full_name, normalized_phone, pickup_address, user["id"]),
+        )
+        if cursor.rowcount != 1:
+            raise HTTPException(status_code=404, detail="Không tìm thấy hồ sơ người bán.")
+    return {
+        "message": "Đã cập nhật hồ sơ lấy hàng.",
+        "full_name": full_name,
+        "phone": normalized_phone,
+        "pickup_address": pickup_address,
+    }
+
+
+def _advance_seller_payouts(cursor, seller_id: str, now: datetime) -> None:
+    cursor.execute(
+        """
+        SELECT id, created_at FROM seller_payouts
+        WHERE seller_id = ? AND status = 'processing'
+        """,
+        (seller_id,),
+    )
+    for row in cursor.fetchall():
+        created_at = _utc_naive_datetime(row["created_at"])
+        if not created_at or now < created_at + timedelta(seconds=SELLER_PAYOUT_SIM_SECONDS):
+            continue
+        paid_at = (created_at + timedelta(seconds=SELLER_PAYOUT_SIM_SECONDS)).isoformat()
+        cursor.execute(
+            """
+            UPDATE seller_payouts SET status = 'paid', paid_at = ?
+            WHERE id = ? AND seller_id = ? AND status = 'processing'
+            """,
+            (paid_at, row["id"], seller_id),
+        )
+
+
+def _seller_ledger_balance(cursor, seller_id: str) -> int:
+    cursor.execute(
+        "SELECT COALESCE(SUM(amount_vnd), 0) AS balance FROM seller_ledger WHERE seller_id = ?",
+        (seller_id,),
+    )
+    return int(cursor.fetchone()["balance"] or 0)
+
+
+def _masked_account_number(account_number: Optional[str]) -> Optional[str]:
+    if not account_number:
+        return None
+    return f"•••• {account_number[-4:]}"
+
+
+@app.get("/api/seller/balance", summary="Số dư và yêu cầu rút tiền của người bán")
+def get_seller_balance(user: Dict[str, Any] = Depends(get_current_user)):
+    now = datetime.utcnow()
+    with get_db() as conn:
+        cursor = conn.cursor()
+        if not DATABASE_URL:
+            cursor.execute("BEGIN IMMEDIATE")
+        _advance_seller_payouts(cursor, user["id"], now)
+        available_vnd = _seller_ledger_balance(cursor, user["id"])
+        cursor.execute(
+            """
+            SELECT COALESCE(SUM(sl.amount_vnd), 0) AS amount
+            FROM seller_ledger sl
+            JOIN seller_payouts sp ON sp.id = sl.payout_id
+            WHERE sl.seller_id = ? AND sp.status = 'processing'
+            """,
+            (user["id"],),
+        )
+        processing_vnd = -int(cursor.fetchone()["amount"] or 0)
+        cursor.execute(
+            """
+            SELECT COALESCE(SUM(sl.amount_vnd), 0) AS amount
+            FROM seller_ledger sl
+            JOIN seller_payouts sp ON sp.id = sl.payout_id
+            WHERE sl.seller_id = ? AND sp.status = 'paid'
+            """,
+            (user["id"],),
+        )
+        withdrawn_vnd = -int(cursor.fetchone()["amount"] or 0)
+    return {
+        "available_vnd": available_vnd,
+        "processing_vnd": processing_vnd,
+        "withdrawn_vnd": withdrawn_vnd,
+    }
+
+
+@app.get("/api/seller/ledger", summary="Sổ giao dịch của người bán")
+def get_seller_ledger(
+    page: int = Query(1, ge=1),
+    page_size: int = Query(20, ge=1, le=50),
+    user: Dict[str, Any] = Depends(get_current_user),
+):
+    now = datetime.utcnow()
+    offset = (page - 1) * page_size
+    labels = {
+        "sale": "Bán hàng",
+        "fee": "Phí sàn",
+        "refund": "Hoàn tiền",
+        "payout": "Rút tiền",
+    }
+    with get_db() as conn:
+        cursor = conn.cursor()
+        if not DATABASE_URL:
+            cursor.execute("BEGIN IMMEDIATE")
+        _advance_seller_payouts(cursor, user["id"], now)
+        cursor.execute(
+            "SELECT COUNT(*) AS total FROM seller_ledger WHERE seller_id = ?",
+            (user["id"],),
+        )
+        total = int(cursor.fetchone()["total"] or 0)
+        cursor.execute(
+            """
+            SELECT sl.id, sl.order_item_id, sl.complaint_id, sl.payout_id,
+                   sl.type, sl.amount_vnd, sl.created_at, sp.status AS payout_status
+            FROM seller_ledger sl
+            LEFT JOIN seller_payouts sp ON sp.id = sl.payout_id
+            WHERE sl.seller_id = ?
+            ORDER BY sl.created_at DESC, sl.id DESC
+            LIMIT ? OFFSET ?
+            """,
+            (user["id"], page_size, offset),
+        )
+        items = []
+        for row in cursor.fetchall():
+            item = dict(row)
+            item["title"] = labels.get(item["type"], "Giao dịch")
+            items.append(item)
+    return {"items": items, "page": page, "page_size": page_size, "total": total}
+
+
+@app.get("/api/seller/payout-account", summary="Tài khoản nhận tiền mô phỏng của người bán")
+def get_seller_payout_account(user: Dict[str, Any] = Depends(get_current_user)):
+    with get_db() as conn:
+        cursor = conn.cursor()
+        cursor.execute(
+            """
+            SELECT seller_bank_name, seller_bank_account_number, seller_bank_account_name
+            FROM users WHERE id = ?
+            """,
+            (user["id"],),
+        )
+        account = cursor.fetchone()
+        if not account:
+            raise HTTPException(status_code=404, detail="Không tìm thấy tài khoản người bán.")
+    return {
+        "bank_name": account["seller_bank_name"],
+        "account_number_masked": _masked_account_number(
+            account["seller_bank_account_number"]
+        ),
+        "account_name": account["seller_bank_account_name"],
+        "configured": bool(account["seller_bank_account_number"]),
+        "notice": "Chỉ nhập thông tin giả lập, không dùng tài khoản thật.",
+    }
+
+
+@app.put("/api/seller/payout-account", summary="Cập nhật tài khoản nhận tiền mô phỏng")
+def update_seller_payout_account(
+    payload: SellerPayoutAccountUpdatePayload,
+    user: Dict[str, Any] = Depends(get_current_user),
+):
+    bank_name = payload.bank_name.strip()
+    account_number = payload.account_number.strip()
+    account_name = payload.account_name.strip()
+    if not 2 <= len(bank_name) <= 80:
+        raise HTTPException(status_code=422, detail="Tên ngân hàng cần có từ 2 đến 80 ký tự.")
+    if re.fullmatch(r"[0-9]{6,20}", account_number) is None:
+        raise HTTPException(
+            status_code=422,
+            detail="Số tài khoản giả cần có từ 6 đến 20 chữ số.",
+        )
+    if not 2 <= len(account_name) <= 100:
+        raise HTTPException(
+            status_code=422,
+            detail="Tên chủ tài khoản cần có từ 2 đến 100 ký tự.",
+        )
+    with get_db() as conn:
+        cursor = conn.cursor()
+        cursor.execute(
+            """
+            UPDATE users
+            SET seller_bank_name = ?, seller_bank_account_number = ?,
+                seller_bank_account_name = ?
+            WHERE id = ?
+            """,
+            (bank_name, account_number, account_name, user["id"]),
+        )
+        if cursor.rowcount != 1:
+            raise HTTPException(status_code=404, detail="Không tìm thấy tài khoản người bán.")
+    return {
+        "message": "Đã lưu tài khoản nhận tiền giả lập.",
+        "bank_name": bank_name,
+        "account_number_masked": _masked_account_number(account_number),
+        "account_name": account_name,
+        "notice": "Chỉ nhập thông tin giả lập, không dùng tài khoản thật.",
+    }
+
+
+@app.post("/api/seller/payouts", summary="Tạo yêu cầu rút tiền mô phỏng")
+def create_seller_payout(
+    payload: SellerPayoutRequest,
+    user: Dict[str, Any] = Depends(get_current_user),
+):
+    now = datetime.utcnow()
+    payout_id = f"sp-{uuid.uuid4().hex}"
+    now_text = now.isoformat()
+    with get_db() as conn:
+        cursor = conn.cursor()
+        if not DATABASE_URL:
+            cursor.execute("BEGIN IMMEDIATE")
+        suffix = " FOR UPDATE" if DATABASE_URL else ""
+        cursor.execute(
+            """
+            SELECT seller_bank_account_number FROM users WHERE id = ?
+            """ + suffix,
+            (user["id"],),
+        )
+        seller = cursor.fetchone()
+        if not seller:
+            raise HTTPException(status_code=404, detail="Không tìm thấy tài khoản người bán.")
+        if not seller["seller_bank_account_number"]:
+            raise HTTPException(
+                status_code=409,
+                detail="Hãy lưu tài khoản nhận tiền giả lập trước khi rút.",
+            )
+        _advance_seller_payouts(cursor, user["id"], now)
+        balance = _seller_ledger_balance(cursor, user["id"])
+        if balance <= 0 or payload.amount_vnd > balance:
+            raise HTTPException(
+                status_code=409,
+                detail="Số tiền rút phải lớn hơn 0 và không vượt quá số dư khả dụng.",
+            )
+        cursor.execute(
+            """
+            INSERT INTO seller_payouts (
+                id, seller_id, amount_vnd, status, created_at, paid_at
+            ) VALUES (?, ?, ?, 'processing', ?, NULL)
+            """,
+            (payout_id, user["id"], payload.amount_vnd, now_text),
+        )
+        cursor.execute(
+            """
+            INSERT INTO seller_ledger (
+                id, seller_id, payout_id, type, amount_vnd, created_at
+            ) VALUES (?, ?, ?, 'payout', ?, ?)
+            """,
+            (
+                f"seller-payout-{payout_id}",
+                user["id"],
+                payout_id,
+                -payload.amount_vnd,
+                now_text,
+            ),
+        )
+    return {
+        "message": "Đã tạo yêu cầu rút tiền mô phỏng.",
+        "payout": {
+            "id": payout_id,
+            "amount_vnd": payload.amount_vnd,
+            "status": "processing",
+            "created_at": now_text,
+            "paid_at": None,
+        },
+    }
+
+
+@app.get("/api/seller/orders", summary="Danh sách đơn bán theo người bán hiện tại")
+def get_seller_orders(
+    status: Optional[str] = Query(None),
+    page: int = Query(1, ge=1),
+    page_size: int = Query(20, ge=1, le=50),
+    user: Dict[str, Any] = Depends(get_current_user),
+):
+    if status == "all":
+        status = None
+    elif status and status not in SELLER_ORDER_STATUSES and status not in {
+        "pending_payment", "in_transit",
+    }:
+        raise HTTPException(status_code=422, detail="Trạng thái đơn bán không hợp lệ.")
+    offset = (page - 1) * page_size
+    with get_db() as conn:
+        cursor = conn.cursor()
+        cursor.execute(
+            "SELECT order_id FROM seller_shipments WHERE seller_id = ?",
+            (user["id"],),
+        )
+        for row in cursor.fetchall():
+            _advance_seller_shipments(cursor, row["order_id"], datetime.utcnow())
+            _advance_simulated_seller_order(
+                cursor, row["order_id"], datetime.utcnow()
+            )
+
+        where_sql = "ss.seller_id = ?"
+        params: List[Any] = [user["id"]]
+        if status == "pending_payment":
+            where_sql += " AND o.order_status = ?"
+            params.append(status)
+        elif status == "in_transit":
+            where_sql += " AND ss.status IN ('shipping', 'out_for_delivery')"
+        elif status == "shipping":
+            where_sql += " AND ss.status IN ('shipping', 'out_for_delivery')"
+            status = "in_transit"
+        elif status:
+            where_sql += " AND ss.status = ?"
+            params.append(status)
+        cursor.execute(
+            f"""
+            SELECT COUNT(*) AS total
+            FROM orders o
+            JOIN seller_shipments ss ON ss.order_id = o.id
+            WHERE {where_sql}
+            """,
+            params,
+        )
+        total = cursor.fetchone()["total"]
+        month_start = datetime.utcnow().replace(
+            day=1, hour=0, minute=0, second=0, microsecond=0
+        ).isoformat()
+        cursor.execute(
+            """
+            SELECT
+                COALESCE(SUM(CASE
+                    WHEN ss.status = 'pending_confirmation'
+                     AND o.order_status != 'pending_payment' THEN 1 ELSE 0
+                END), 0) AS pending_confirmation,
+                COALESCE(SUM(CASE WHEN ss.status = 'preparing' THEN 1 ELSE 0 END), 0)
+                    AS preparing,
+                COALESCE(SUM(CASE
+                    WHEN ss.status IN ('shipping', 'out_for_delivery')
+                    THEN 1 ELSE 0
+                END), 0) AS in_transit,
+                COALESCE(SUM(CASE
+                    WHEN o.order_status = 'completed' AND o.completed_at >= ?
+                    THEN 1 ELSE 0
+                END), 0) AS completed_this_month
+            FROM orders o
+            JOIN seller_shipments ss ON ss.order_id = o.id
+            WHERE ss.seller_id = ?
+            """,
+            (month_start, user["id"]),
+        )
+        summary = dict(cursor.fetchone())
+        cursor.execute(
+            f"""
+            SELECT o.*, ss.status AS shipment_status,
+                   ss.carrier_name AS shipment_carrier_name,
+                   ss.tracking_code AS shipment_tracking_code,
+                   ss.shipped_at AS shipment_shipped_at,
+                   ss.created_at AS shipment_created_at
+            FROM orders o
+            JOIN seller_shipments ss ON ss.order_id = o.id
+            WHERE {where_sql}
+            ORDER BY o.created_at DESC, o.id DESC
+            LIMIT ? OFFSET ?
+            """,
+            (*params, page_size, offset),
+        )
+        orders = [
+            _serialize_seller_order(cursor, dict(row), user["id"])
+            for row in cursor.fetchall()
+        ]
+    return {
+        "items": orders,
+        "page": page,
+        "page_size": page_size,
+        "total": total,
+        "summary": summary,
+    }
+
+
+@app.get("/api/seller/orders/{order_id}", summary="Chi tiết đơn bán của người bán hiện tại")
+def get_seller_order(
+    order_id: str,
+    user: Dict[str, Any] = Depends(get_current_user),
+):
+    with get_db() as conn:
+        cursor = conn.cursor()
+        _get_seller_order_or_404(cursor, order_id, user["id"])
+        _advance_simulated_seller_order(cursor, order_id, datetime.utcnow())
+        _advance_seller_shipments(cursor, order_id, datetime.utcnow())
+        order = _get_seller_order_or_404(cursor, order_id, user["id"])
+        result = _serialize_seller_order(cursor, order, user["id"])
+    return result
+
+
+@app.post("/api/seller/orders/{order_id}/confirm", summary="Xác nhận chuẩn bị đơn bán")
+def confirm_seller_order(
+    order_id: str,
+    user: Dict[str, Any] = Depends(get_current_user),
+):
+    now = datetime.utcnow()
+    with get_db() as conn:
+        cursor = conn.cursor()
+        if not DATABASE_URL:
+            cursor.execute("BEGIN IMMEDIATE")
+        shipment_row = _lock_seller_shipment(cursor, order_id, user["id"])
+        if not shipment_row:
+            raise HTTPException(status_code=404, detail="Không tìm thấy đơn bán của bạn.")
+        order_row = _lock_order(cursor, order_id)
+        if not order_row:
+            raise HTTPException(status_code=404, detail="Không tìm thấy đơn hàng.")
+        order = dict(order_row)
+        if order.get("order_status") == "pending_payment":
+            raise HTTPException(status_code=409, detail="Đơn hàng chưa được thanh toán.")
+        if order.get("order_status") in {"completed", "cancelled", "expired"}:
+            raise HTTPException(status_code=409, detail="Đơn hàng đã kết thúc.")
+        if shipment_row["status"] != "pending_confirmation":
+            raise HTTPException(
+                status_code=409,
+                detail="Đơn hàng không còn ở trạng thái chờ xác nhận.",
+            )
+        cursor.execute(
+            """
+            UPDATE seller_shipments SET status = 'preparing', simulated = 0
+            WHERE order_id = ? AND seller_id = ? AND status = 'pending_confirmation'
+            """,
+            (order_id, user["id"]),
+        )
+        if cursor.rowcount != 1:
+            raise HTTPException(
+                status_code=409,
+                detail="Đơn hàng vừa được cập nhật bởi thao tác khác.",
+            )
+        cursor.execute(
+            """
+            SELECT product_id, title_snapshot FROM order_items
+            WHERE order_id = ? AND seller_id = ?
+            ORDER BY product_id ASC LIMIT 1
+            """,
+            (order_id, user["id"]),
+        )
+        item = cursor.fetchone()
+        title = item["title_snapshot"] if item else "Sản phẩm"
+        product_id = item["product_id"] if item else None
+        _record_seller_order_step(
+            cursor,
+            order_id,
+            user["id"],
+            "Người bán đã xác nhận đơn và đang chuẩn bị hàng.",
+            now,
+        )
+        _notify_order_buyer(
+            cursor,
+            order_id,
+            "seller_order_confirmed",
+            "Người bán đã xác nhận đơn hàng",
+            f"Người bán đang chuẩn bị {title} cho đơn hàng #{order_id}.",
+            now,
+            product_id,
+        )
+    return {"message": "Đã xác nhận đơn hàng và bắt đầu chuẩn bị.", "shipment_status": "preparing"}
+
+
+@app.post("/api/seller/orders/{order_id}/ship", summary="Xác nhận bàn giao đơn cho vận chuyển")
+def ship_seller_order(
+    order_id: str,
+    payload: SellerShipmentPayload,
+    user: Dict[str, Any] = Depends(get_current_user),
+):
+    carrier_name = payload.carrier_name.strip()
+    tracking_code = payload.tracking_code.strip()
+    if (
+        not 2 <= len(carrier_name) <= 60
+        or re.fullmatch(r"[\w .-]+", carrier_name) is None
+        or any(ord(char) < 32 or ord(char) == 127 for char in carrier_name)
+    ):
+        raise HTTPException(
+            status_code=422,
+            detail="Tên hãng vận chuyển chỉ được gồm 2–60 chữ cái, số, dấu cách, dấu chấm hoặc gạch nối.",
+        )
+    if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9-]{2,39}", tracking_code) is None:
+        raise HTTPException(
+            status_code=422,
+            detail="Mã vận đơn cần có từ 3 đến 40 ký tự chữ, số hoặc gạch nối.",
+        )
+    now = datetime.utcnow()
+    with get_db() as conn:
+        cursor = conn.cursor()
+        if not DATABASE_URL:
+            cursor.execute("BEGIN IMMEDIATE")
+        shipment_row = _lock_seller_shipment(cursor, order_id, user["id"])
+        if not shipment_row:
+            raise HTTPException(status_code=404, detail="Không tìm thấy đơn bán của bạn.")
+        order_row = _lock_order(cursor, order_id)
+        if not order_row:
+            raise HTTPException(status_code=404, detail="Không tìm thấy đơn hàng.")
+        order = dict(order_row)
+        if order.get("order_status") == "pending_payment":
+            raise HTTPException(status_code=409, detail="Đơn hàng chưa được thanh toán.")
+        if order.get("order_status") in {"completed", "cancelled", "expired"}:
+            raise HTTPException(status_code=409, detail="Đơn hàng đã kết thúc.")
+        if shipment_row["status"] != "preparing":
+            raise HTTPException(
+                status_code=409,
+                detail="Chỉ có thể bàn giao khi đơn hàng đang được chuẩn bị.",
+            )
+        cursor.execute(
+            """
+            UPDATE seller_shipments
+            SET status = 'shipping', carrier_name = ?, tracking_code = ?, shipped_at = ?,
+                simulated = 0
+            WHERE order_id = ? AND seller_id = ? AND status = 'preparing'
+            """,
+            (carrier_name, tracking_code, now.isoformat(), order_id, user["id"]),
+        )
+        if cursor.rowcount != 1:
+            raise HTTPException(
+                status_code=409,
+                detail="Đơn hàng vừa được cập nhật bởi thao tác khác.",
+            )
+        cursor.execute(
+            """
+            SELECT product_id FROM order_items
+            WHERE order_id = ? AND seller_id = ?
+            ORDER BY product_id ASC LIMIT 1
+            """,
+            (order_id, user["id"]),
+        )
+        item = cursor.fetchone()
+        product_id = item["product_id"] if item else None
+        _record_seller_order_step(
+            cursor,
+            order_id,
+            user["id"],
+            f"Người bán đã bàn giao cho {carrier_name} · Mã vận đơn {tracking_code}.",
+            now,
+        )
+        _notify_order_buyer(
+            cursor,
+            order_id,
+            "seller_order_shipped",
+            "Đơn hàng đã được bàn giao",
+            f"Đơn hàng đã được bàn giao cho {carrier_name}. Mã vận đơn: {tracking_code}.",
+            now,
+            product_id,
+        )
+    return {
+        "message": "Đã xác nhận bàn giao đơn hàng cho đơn vị vận chuyển.",
+        "shipment_status": "shipping",
+        "carrier_name": carrier_name,
+        "tracking_code": tracking_code,
+    }
+
+
 @app.get("/api/seller/listings", summary="Danh sách tin bán của người dùng hiện tại")
 def get_my_seller_listings(user: Dict[str, Any] = Depends(get_current_user)):
     with get_db() as conn:
         cursor = conn.cursor()
         cursor.execute(
-            "SELECT * FROM products WHERE seller_id = ? ORDER BY created_at DESC",
+            """
+            SELECT products.*,
+                   (
+                       SELECT order_items.order_id
+                       FROM order_items
+                       JOIN orders ON orders.id = order_items.order_id
+                       WHERE order_items.product_id = products.id
+                         AND order_items.seller_id = products.seller_id
+                         AND orders.order_status = 'completed'
+                       ORDER BY orders.completed_at DESC, orders.created_at DESC
+                       LIMIT 1
+                   ) AS sold_order_id
+            FROM products
+            WHERE seller_id = ?
+            ORDER BY created_at DESC
+            """,
             (user["id"],),
         )
         listings = [dict(row) for row in cursor.fetchall()]
@@ -6031,6 +7532,296 @@ def get_my_seller_listings(user: Dict[str, Any] = Depends(get_current_user)):
             listing["image_url"] = resolve_product_image(listing.get("image_url"))
 
     return {"items": listings}
+
+
+@app.patch(
+    "/api/seller/listings/{product_id}",
+    summary="Cập nhật nội dung tin bán của người dùng hiện tại",
+)
+def patch_my_seller_listing(
+    product_id: str,
+    payload: SellerListingPatchRequest,
+    user: Dict[str, Any] = Depends(get_current_user),
+):
+    updates = payload.model_dump(exclude_unset=True)
+    if not updates:
+        raise HTTPException(status_code=422, detail="Vui lòng cung cấp ít nhất một trường cần cập nhật.")
+    if any(value is None for value in updates.values()):
+        raise HTTPException(status_code=422, detail="Giá trị cập nhật không được để trống.")
+
+    with get_db() as conn:
+        cursor = conn.cursor()
+        cursor.execute(
+            "SELECT * FROM products WHERE id = ?",
+            (product_id,),
+        )
+        current_row = cursor.fetchone()
+        if not current_row:
+            raise HTTPException(status_code=404, detail="Không tìm thấy tin bán.")
+        current = dict(current_row)
+        if current["seller_id"] != user["id"]:
+            raise HTTPException(
+                status_code=403,
+                detail="Bạn không có quyền sửa tin bán của người khác.",
+            )
+        if current["status"] != "available":
+            raise HTTPException(
+                status_code=409,
+                detail="Chỉ có thể sửa tin đang bán và chưa được giữ chỗ.",
+            )
+        cursor.execute(
+            "SELECT 1 FROM product_reservations WHERE product_id = ? LIMIT 1",
+            (product_id,),
+        )
+        if cursor.fetchone():
+            raise HTTPException(
+                status_code=409,
+                detail="Sản phẩm đang được giữ chỗ; không thể sửa tin lúc này.",
+            )
+
+    if updates.get("price", current["price"]) > updates.get(
+        "original_price", current["original_price"]
+    ):
+        raise HTTPException(status_code=422, detail="Giá bán không được cao hơn giá gốc.")
+
+    new_image_url = None
+    old_image_url = current.get("image_url")
+    if "image_url" in updates:
+        new_image_url = (
+            old_image_url
+            if updates["image_url"] == old_image_url
+            else store_product_image(updates["image_url"], product_id)
+        )
+        updates["image_url"] = new_image_url
+
+    columns = {
+        "title": "title",
+        "description": "description",
+        "price": "price",
+        "original_price": "original_price",
+        "size": "size",
+        "color": "color",
+        "material": "material",
+        "image_url": "image_url",
+    }
+    assignments = ", ".join(f"{columns[field]} = ?" for field in updates)
+    parameters = list(updates.values()) + [product_id, user["id"]]
+    try:
+        with get_db() as conn:
+            cursor = conn.cursor()
+            if not DATABASE_URL:
+                cursor.execute("BEGIN IMMEDIATE")
+            cursor.execute(
+                f"""
+                UPDATE products SET {assignments}
+                WHERE id = ? AND seller_id = ? AND status = 'available'
+                  AND NOT EXISTS (
+                      SELECT 1 FROM product_reservations
+                      WHERE product_reservations.product_id = products.id
+                  )
+                """,
+                tuple(parameters),
+            )
+            if cursor.rowcount != 1:
+                cursor.execute(
+                    "SELECT seller_id, status FROM products WHERE id = ?",
+                    (product_id,),
+                )
+                latest_row = cursor.fetchone()
+                if not latest_row:
+                    raise HTTPException(status_code=404, detail="Không tìm thấy tin bán.")
+                if latest_row["seller_id"] != user["id"]:
+                    raise HTTPException(
+                        status_code=403,
+                        detail="Bạn không có quyền sửa tin bán của người khác.",
+                    )
+                raise HTTPException(
+                    status_code=409,
+                    detail="Tin bán vừa được giữ chỗ hoặc cập nhật; hãy tải lại danh sách.",
+                )
+    except Exception:
+        if new_image_url and new_image_url != old_image_url:
+            delete_stored_product_image(new_image_url)
+        raise
+
+    if new_image_url and new_image_url != old_image_url:
+        delete_stored_product_image(old_image_url)
+    return {
+        "message": "Đã cập nhật tin bán.",
+        "product_id": product_id,
+        "updated_fields": sorted(updates),
+    }
+
+
+@app.get("/api/seller/stats", summary="Thống kê bán hàng và uy tín người bán hiện tại")
+def get_seller_stats(user: Dict[str, Any] = Depends(get_current_user)):
+    since = (datetime.utcnow() - timedelta(days=30)).isoformat()
+    with get_db() as conn:
+        cursor = conn.cursor()
+        cursor.execute(
+            """
+            SELECT COALESCE(SUM(amount_vnd), 0) AS revenue_30d_vnd
+            FROM seller_ledger
+            WHERE seller_id = ? AND type IN ('sale', 'fee', 'refund')
+              AND created_at >= ?
+            """,
+            (user["id"], since),
+        )
+        revenue_row = cursor.fetchone()
+        cursor.execute(
+            """
+            SELECT COUNT(DISTINCT order_items.order_id) AS completed_orders
+            FROM order_items
+            JOIN orders ON orders.id = order_items.order_id
+            WHERE order_items.seller_id = ? AND orders.order_status = 'completed'
+            """,
+            (user["id"],),
+        )
+        completed_orders = int(cursor.fetchone()["completed_orders"] or 0)
+        cursor.execute(
+            """
+            SELECT COUNT(DISTINCT complaints.order_id) AS complaint_orders
+            FROM complaints
+            JOIN orders ON orders.id = complaints.order_id
+            WHERE complaints.seller_id = ? AND orders.order_status = 'completed'
+            """,
+            (user["id"],),
+        )
+        complaint_orders = int(cursor.fetchone()["complaint_orders"] or 0)
+        cursor.execute(
+            """
+            SELECT rating, created_at
+            FROM seller_reviews
+            WHERE seller_id = ? AND status = 'published'
+            """,
+            (user["id"],),
+        )
+        reviews = [dict(row) for row in cursor.fetchall()]
+        completed_sales, _ = _seller_completed_sale_counts(cursor, user["id"])
+
+    review_metrics = _calculate_review_metrics(reviews)
+    reputation_xp = completed_sales * 100 + review_metrics["review_count"] * 20
+    return {
+        "revenue_30d_vnd": int(revenue_row["revenue_30d_vnd"] or 0),
+        "completed_orders": completed_orders,
+        "complaint_rate_percent": (
+            round(complaint_orders / completed_orders * 100, 1)
+            if completed_orders
+            else None
+        ),
+        "complaint_orders": complaint_orders,
+        "reputation_score": (
+            review_metrics["score"] if review_metrics["review_count"] else None
+        ),
+        "review_count": review_metrics["review_count"],
+        "reputation_points": reputation_xp,
+        "seller_level": _seller_level(reputation_xp)["name"],
+    }
+
+
+def _seller_csv_safe_cell(value: Any) -> str:
+    text = "" if value is None else str(value)
+    if text.lstrip(" \t\r\n").startswith(("=", "+", "-", "@")):
+        return "'" + text
+    return text
+
+
+def _seller_csv_response(filename: str, headers: List[str], rows: List[List[Any]]) -> Response:
+    output = io.StringIO(newline="")
+    writer = csv.writer(output, lineterminator="\r\n")
+    writer.writerow([_seller_csv_safe_cell(value) for value in headers])
+    for row in rows:
+        writer.writerow([_seller_csv_safe_cell(value) for value in row])
+    return Response(
+        content="\ufeff" + output.getvalue(),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+@app.get("/api/seller/exports/orders.csv", summary="Xuất CSV đơn bán của người bán hiện tại")
+def export_seller_orders_csv(user: Dict[str, Any] = Depends(get_current_user)):
+    with get_db() as conn:
+        cursor = conn.cursor()
+        cursor.execute(
+            """
+            SELECT order_items.order_id, order_items.title_snapshot,
+                   orders.order_status, seller_shipments.status AS shipment_status,
+                   orders.recipient_name, orders.created_at, order_items.price_vnd
+            FROM order_items
+            JOIN orders ON orders.id = order_items.order_id
+            LEFT JOIN seller_shipments
+              ON seller_shipments.order_id = order_items.order_id
+             AND seller_shipments.seller_id = order_items.seller_id
+            WHERE order_items.seller_id = ?
+            ORDER BY orders.created_at DESC, order_items.id
+            """,
+            (user["id"],),
+        )
+        rows = [
+            [
+                row["order_id"], row["title_snapshot"], row["order_status"],
+                row["shipment_status"], row["recipient_name"], row["created_at"],
+                row["price_vnd"],
+            ]
+            for row in cursor.fetchall()
+        ]
+    return _seller_csv_response(
+        "seller-orders.csv",
+        ["Mã đơn", "Sản phẩm", "Trạng thái đơn", "Trạng thái giao hàng", "Người nhận", "Ngày đặt", "Giá bán (đ)"],
+        rows,
+    )
+
+
+@app.get("/api/seller/exports/ledger.csv", summary="Xuất CSV sổ giao dịch của người bán hiện tại")
+def export_seller_ledger_csv(user: Dict[str, Any] = Depends(get_current_user)):
+    with get_db() as conn:
+        cursor = conn.cursor()
+        cursor.execute(
+            """
+            SELECT type, amount_vnd, created_at
+            FROM seller_ledger
+            WHERE seller_id = ?
+            ORDER BY created_at DESC, id DESC
+            """,
+            (user["id"],),
+        )
+        rows = [
+            [row["type"], row["amount_vnd"], row["created_at"]]
+            for row in cursor.fetchall()
+        ]
+    return _seller_csv_response(
+        "seller-ledger.csv",
+        ["Loại giao dịch", "Số tiền (đ)", "Thời gian"],
+        rows,
+    )
+
+
+@app.get("/api/seller/exports/listings.csv", summary="Xuất CSV tin bán của người bán hiện tại")
+def export_seller_listings_csv(user: Dict[str, Any] = Depends(get_current_user)):
+    with get_db() as conn:
+        cursor = conn.cursor()
+        cursor.execute(
+            """
+            SELECT title, price, original_price, size, color, material, status, created_at
+            FROM products
+            WHERE seller_id = ?
+            ORDER BY created_at DESC
+            """,
+            (user["id"],),
+        )
+        rows = [
+            [
+                row["title"], row["price"], row["original_price"], row["size"],
+                row["color"], row["material"], row["status"], row["created_at"],
+            ]
+            for row in cursor.fetchall()
+        ]
+    return _seller_csv_response(
+        "seller-listings.csv",
+        ["Tin bán", "Giá bán (đ)", "Giá gốc (đ)", "Size", "Màu", "Chất liệu", "Trạng thái", "Ngày đăng"],
+        rows,
+    )
 
 
 @app.post(
@@ -6065,6 +7856,10 @@ def cancel_my_seller_listing(
             """
             UPDATE products SET status = 'cancelled'
             WHERE id = ? AND seller_id = ? AND status = 'available'
+              AND NOT EXISTS (
+                  SELECT 1 FROM product_reservations
+                  WHERE product_reservations.product_id = products.id
+              )
             """,
             (product_id, user["id"]),
         )
@@ -6078,6 +7873,58 @@ def cancel_my_seller_listing(
         "message": "Đã hủy tin bán. Sản phẩm được lưu trong lịch sử của bạn.",
         "product_id": product_id,
         "status": "cancelled",
+    }
+
+
+@app.post(
+    "/api/seller/listings/{product_id}/relist",
+    summary="Đăng lại tin đã hủy của người bán hiện tại",
+)
+def relist_my_seller_listing(
+    product_id: str,
+    user: Dict[str, Any] = Depends(get_current_user),
+):
+    with get_db() as conn:
+        cursor = conn.cursor()
+        if not DATABASE_URL:
+            cursor.execute("BEGIN IMMEDIATE")
+        cursor.execute(
+            "SELECT seller_id, status FROM products WHERE id = ?",
+            (product_id,),
+        )
+        listing = cursor.fetchone()
+        if not listing:
+            raise HTTPException(status_code=404, detail="Không tìm thấy tin bán.")
+        if listing["seller_id"] != user["id"]:
+            raise HTTPException(
+                status_code=403,
+                detail="Bạn không có quyền đăng lại tin bán của người khác.",
+            )
+        if listing["status"] != "cancelled":
+            raise HTTPException(
+                status_code=409,
+                detail="Chỉ có thể đăng lại tin đã hủy.",
+            )
+        cursor.execute(
+            """
+            UPDATE products SET status = 'available'
+            WHERE id = ? AND seller_id = ? AND status = 'cancelled'
+              AND NOT EXISTS (
+                  SELECT 1 FROM product_reservations
+                  WHERE product_reservations.product_id = products.id
+              )
+            """,
+            (product_id, user["id"]),
+        )
+        if cursor.rowcount != 1:
+            raise HTTPException(
+                status_code=409,
+                detail="Tin bán đang được giữ chỗ hoặc vừa được cập nhật.",
+            )
+    return {
+        "message": "Đã đăng lại tin bán.",
+        "product_id": product_id,
+        "status": "available",
     }
 
 
@@ -6660,6 +8507,17 @@ def get_my_orders(user: Dict[str, Any] = Depends(get_current_user)):
     with get_db() as conn:
         cursor = conn.cursor()
         _release_expired_order_reservations(cursor, now)
+        cursor.execute(
+            """
+            SELECT id FROM orders
+            WHERE user_id = ? AND EXISTS (
+                SELECT 1 FROM seller_shipments ss WHERE ss.order_id = orders.id
+            )
+            """,
+            (user["id"],),
+        )
+        for row in cursor.fetchall():
+            _advance_seller_shipments(cursor, row["id"], now)
         _advance_simulated_orders(cursor, user["id"], now)
         cursor.execute(
             "SELECT * FROM orders WHERE user_id = ? ORDER BY created_at DESC",
@@ -6916,6 +8774,45 @@ def checkout_order(
             ),
         )
 
+        seller_ids = set()
+        for product in products:
+            cursor.execute(
+                """
+                INSERT INTO order_items (
+                    id, order_id, product_id, seller_id, title_snapshot,
+                    price_vnd, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT (order_id, product_id) DO NOTHING
+                """,
+                (
+                    f"oi-{uuid.uuid4().hex}",
+                    order_id,
+                    product["id"],
+                    product.get("seller_id"),
+                    product["title"],
+                    product["price"],
+                    now,
+                ),
+            )
+            if product.get("seller_id"):
+                seller_ids.add(product["seller_id"])
+        for seller_id in sorted(seller_ids):
+            cursor.execute(
+                """
+                INSERT INTO seller_shipments (
+                    id, order_id, seller_id, status, simulated, created_at
+                ) VALUES (?, ?, ?, 'pending_confirmation', ?, ?)
+                ON CONFLICT (order_id, seller_id) DO NOTHING
+                """,
+                (
+                    f"ss-{uuid.uuid4().hex}",
+                    order_id,
+                    seller_id,
+                    1 if ORDER_SIMULATION_ENABLED else 0,
+                    now,
+                ),
+            )
+
         for product in products:
             cursor.execute(
                 "UPDATE products SET status = 'reserved' WHERE id = ? AND status = 'available'",
@@ -7159,6 +9056,7 @@ def confirm_order_received(
         cursor = conn.cursor()
         if not DATABASE_URL:
             cursor.execute("BEGIN IMMEDIATE")
+        _advance_seller_shipments(cursor, order_id, now)
         _advance_simulated_orders(cursor, user["id"], now)
         order_row = _lock_order(cursor, order_id)
         if not order_row:
@@ -7901,24 +9799,100 @@ def resolve_complaint(
     note = payload.resolution_note.strip()
     if not 10 <= len(note) <= 1000:
         raise HTTPException(status_code=422, detail="Kết luận cần có từ 10 đến 1.000 ký tự.")
+    if payload.resolution_type == "partial_refund" and payload.refund_amount_vnd is None:
+        raise HTTPException(
+            status_code=422,
+            detail="Cần nhập số tiền hoàn một phần lớn hơn 0.",
+        )
+    if payload.resolution_type not in {"refund", "partial_refund"} and payload.refund_amount_vnd is not None:
+        raise HTTPException(
+            status_code=422,
+            detail="Chỉ nhập số tiền khi chọn hoàn tiền một phần.",
+        )
     status = "rejected" if payload.resolution_type == "rejected" else "resolved"
     now = datetime.utcnow().isoformat()
+    recorded_refund_amount_vnd = None
     with get_db() as conn:
         cursor = conn.cursor()
         complaint = _get_complaint_or_404(cursor, complaint_id)
         if complaint["status"] not in COMPLAINT_ACTIVE_STATUSES:
             raise HTTPException(status_code=409, detail="Khiếu nại đã được đóng.")
+        refund_entry = None
+        if payload.resolution_type in {"refund", "partial_refund"}:
+            cursor.execute(
+                """
+                SELECT id, seller_id, price_vnd
+                FROM order_items
+                WHERE order_id = ? AND product_id = ? AND seller_id IS NOT NULL
+                """,
+                (complaint["order_id"], complaint["product_id"]),
+            )
+            order_item = cursor.fetchone()
+            if not order_item or order_item["seller_id"] != complaint.get("seller_id"):
+                raise HTTPException(
+                    status_code=409,
+                    detail="Không tìm thấy sản phẩm người bán để ghi nhận hoàn tiền.",
+                )
+            item_price_vnd = max(0, int(order_item["price_vnd"] or 0))
+            if item_price_vnd <= 0:
+                raise HTTPException(
+                    status_code=409,
+                    detail="Giá sản phẩm không hợp lệ để ghi nhận hoàn tiền.",
+                )
+            if payload.resolution_type == "partial_refund":
+                refund_amount_vnd = int(payload.refund_amount_vnd or 0)
+                if refund_amount_vnd >= item_price_vnd:
+                    raise HTTPException(
+                        status_code=422,
+                        detail="Số tiền hoàn một phần phải nhỏ hơn giá sản phẩm.",
+                    )
+            else:
+                refund_amount_vnd = item_price_vnd
+            refund_entry = {
+                "seller_id": order_item["seller_id"],
+                "order_item_id": order_item["id"],
+                "amount_vnd": -refund_amount_vnd,
+            }
         cursor.execute(
             """
             UPDATE complaints
             SET status = ?, resolution_type = ?, resolution_note = ?,
+                refund_amount_vnd = ?,
                 resolved_by = ?, resolved_at = ?, updated_at = ?
             WHERE id = ? AND status IN ('open', 'seller_responded', 'escalated')
             """,
-            (status, payload.resolution_type, note, user["id"], now, now, complaint_id),
+            (
+                status,
+                payload.resolution_type,
+                note,
+                abs(refund_entry["amount_vnd"]) if refund_entry else None,
+                user["id"],
+                now,
+                now,
+                complaint_id,
+            ),
         )
         if cursor.rowcount != 1:
             raise HTTPException(status_code=409, detail="Khiếu nại đã được cập nhật.")
+        if refund_entry:
+            recorded_refund_amount_vnd = abs(refund_entry["amount_vnd"])
+            cursor.execute(
+                """
+                INSERT INTO seller_ledger (
+                    id, seller_id, order_item_id, complaint_id, type,
+                    amount_vnd, created_at
+                ) VALUES (?, ?, ?, ?, 'refund', ?, ?)
+                ON CONFLICT DO NOTHING
+                """,
+                (
+                    f"seller-refund-{complaint_id}",
+                    refund_entry["seller_id"],
+                    refund_entry["order_item_id"],
+                    complaint_id,
+                    refund_entry["amount_vnd"],
+                    now,
+                ),
+            )
         _insert_complaint_event(
             cursor,
             complaint_id,
@@ -7946,7 +9920,11 @@ def resolve_complaint(
             complaint,
             now,
         )
-    return {"message": "Đã lưu kết quả xử lý.", "status": status}
+    return {
+        "message": "Đã lưu kết quả xử lý.",
+        "status": status,
+        "refund_amount_vnd": recorded_refund_amount_vnd,
+    }
 
 
 # =============================================================================

@@ -10,6 +10,7 @@
       href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..700&family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&subset=vietnamese&display=swap"
       rel="stylesheet"
     />
+    <link rel="stylesheet" href="/seller.css" />
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
       tailwind.config = {
@@ -6398,68 +6399,7 @@
       <!-- ========================================================= -->
       <!-- TAB 5: QUẢN LÝ TIN BÁN CỦA TÔI                            -->
       <!-- ========================================================= -->
-      <section id="section-seller" class="hidden max-w-6xl mx-auto space-y-6">
-        <div class="border-b border-slate-100 pb-6">
-          <span class="text-xs font-semibold uppercase tracking-wider text-eco-700">
-            Seller Center
-          </span>
-          <h2 class="text-3xl font-bold text-ink-900 mt-1">Đơn bán</h2>
-          <p class="text-sm text-ink-600 mt-1">
-            Theo dõi sản phẩm đang bán, đã bán và tin đã hủy. Tin đang bán có thể
-            được hủy; sản phẩm đã bán vẫn được lưu trong lịch sử.
-          </p>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div class="rounded-2xl bg-white border border-slate-200 p-4">
-            <span class="block text-xs text-ink-500">Đang bán</span>
-            <strong id="seller-active-count" class="text-2xl text-ink-900">0</strong>
-          </div>
-          <div class="rounded-2xl bg-white border border-slate-200 p-4">
-            <span class="block text-xs text-ink-500">Đã bán</span>
-            <strong id="seller-sold-count" class="text-2xl text-ink-900">0</strong>
-          </div>
-          <div class="rounded-2xl bg-white border border-slate-200 p-4">
-            <span class="block text-xs text-ink-500">Đã hủy</span>
-            <strong id="seller-cancelled-count" class="text-2xl text-ink-900">0</strong>
-          </div>
-        </div>
-
-        <div class="flex flex-wrap gap-2">
-          <button
-            data-seller-filter="available"
-            onclick="setSellerListingFilter('available')"
-            class="seller-listing-filter px-4 py-2 rounded-xl text-xs font-semibold"
-          >
-            Đang bán
-          </button>
-          <button
-            data-seller-filter="sold"
-            onclick="setSellerListingFilter('sold')"
-            class="seller-listing-filter px-4 py-2 rounded-xl text-xs font-semibold"
-          >
-            Đã bán
-          </button>
-          <button
-            data-seller-filter="cancelled"
-            onclick="setSellerListingFilter('cancelled')"
-            class="seller-listing-filter px-4 py-2 rounded-xl text-xs font-semibold"
-          >
-            Đã hủy
-          </button>
-        </div>
-
-        <div id="seller-listings-content" class="space-y-3">
-          <!-- Rendered by JS -->
-        </div>
-        <div class="space-y-3 border-t border-slate-100 pt-6">
-          <div>
-            <h3 class="text-xl font-bold text-ink-900">Khiếu nại nhận được</h3>
-            <p class="mt-1 text-sm text-ink-600">Phản hồi khách hàng trong hồ sơ khiếu nại.</p>
-          </div>
-          <div id="seller-complaints-content" class="space-y-3" aria-live="polite"></div>
-        </div>
-      </section>
+      <section id="section-seller" class="hidden max-w-6xl mx-auto space-y-6"></section>
 
       <!-- ========================================================= -->
       <!-- TAB 6: TIN NHẮN MUA BÁN                                  -->
@@ -8084,6 +8024,7 @@
             seller_id: p.seller_id || null,
             seller_name: p.seller_name || null,
             review_summary: p.review_summary || null,
+            description: p.description || "",
             image_url: normalizeProductImage(
               p.image_url,
               FASHION_IMAGES[idx % FASHION_IMAGES.length],
@@ -8091,7 +8032,6 @@
             condition_note:
               p.condition_note ||
               p.ai_note ||
-              p.description ||
               "Đã kiểm định chất lượng bởi hệ thống AI RE:LOOP.",
           }));
 
@@ -11211,6 +11151,11 @@
               <strong class="block text-ink-900 mb-1">Nhận xét kiểm định AI:</strong>
               ${escapeHtml(p.condition_note)}
             </div>
+            ${
+              p.description
+                ? `<div class="p-3.5 rounded-2xl bg-white border border-sand-200 text-sm text-ink-700"><strong class="block text-ink-900 mb-1">Mô tả từ người bán:</strong><p class="whitespace-pre-wrap break-words">${escapeHtml(p.description)}</p></div>`
+                : ""
+            }
 
             ${
               p.seller_id && p.seller_name
@@ -12927,12 +12872,15 @@
             <div class="w-full space-y-3 rounded-2xl border border-violet-200 bg-violet-50 p-4">
               <h3 class="font-bold text-ink-900">Phân xử khiếu nại</h3>
               <label class="block text-sm font-semibold text-ink-800">Kết quả
-                <select id="admin-complaint-resolution" class="mt-1 min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 py-2">
+                <select id="admin-complaint-resolution" onchange="toggleAdminComplaintRefundAmount()" class="mt-1 min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 py-2">
                   <option value="refund">Hoàn tiền</option>
                   <option value="partial_refund">Hoàn tiền một phần</option>
                   <option value="exchange">Đổi sản phẩm</option>
                   <option value="rejected">Không chấp nhận khiếu nại</option>
                 </select>
+              </label>
+              <label id="admin-complaint-refund-amount-field" class="hidden block text-sm font-semibold text-ink-800">Số tiền hoàn một phần
+                <input id="admin-complaint-refund-amount" type="number" min="1" max="${escapeHtml(snapshot.price || 0)}" step="1" class="mt-1 min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 py-2" placeholder="Nhập số tiền bằng đồng" />
               </label>
               <label class="block text-sm font-semibold text-ink-800">Ghi chú kết luận (10–1.000 ký tự)
                 <textarea id="admin-complaint-note" minlength="10" maxlength="1000" rows="3" class="mt-1 w-full rounded-xl border border-slate-200 bg-white p-3 text-sm" placeholder="Giải thích căn cứ và kết quả xử lý..."></textarea>
@@ -12967,7 +12915,7 @@
               </section>
             </div>
             ${complaint.seller_response ? `<section class="rounded-2xl border border-sky-200 bg-sky-50 p-4"><h3 class="font-bold text-ink-900">Phản hồi người bán</h3><p class="mt-2 whitespace-pre-wrap break-words text-sm text-ink-700">${escapeHtml(complaint.seller_response)}</p><p class="mt-1 text-xs text-ink-500">${escapeHtml(formatNotificationDate(complaint.seller_responded_at))}</p></section>` : ""}
-            ${complaint.resolution_note ? `<section class="rounded-2xl border border-eco-200 bg-eco-50 p-4"><h3 class="font-bold text-ink-900">Kết quả RE:LOOP • ${escapeHtml(complaintResolutionLabels[complaint.resolution_type] || complaint.resolution_type)}</h3><p class="mt-2 whitespace-pre-wrap break-words text-sm text-ink-700">${escapeHtml(complaint.resolution_note)}</p></section>` : ""}
+            ${complaint.resolution_note ? `<section class="rounded-2xl border border-eco-200 bg-eco-50 p-4"><h3 class="font-bold text-ink-900">Kết quả RE:LOOP • ${escapeHtml(complaintResolutionLabels[complaint.resolution_type] || complaint.resolution_type)}</h3><p class="mt-2 whitespace-pre-wrap break-words text-sm text-ink-700">${escapeHtml(complaint.resolution_note)}</p>${complaint.refund_amount_vnd == null ? "" : `<p class="mt-2 text-sm font-bold text-ink-900">Số tiền ghi nhận hoàn: ${formatVND(complaint.refund_amount_vnd)}</p>`}</section>` : ""}
             ${actions}
             <section class="rounded-2xl border border-slate-200 bg-white p-4">
               <h3 class="font-bold text-ink-900">Tiến trình xử lý</h3>
@@ -13034,113 +12982,34 @@
       function resolveActiveComplaint() {
         const resolution = document.getElementById("admin-complaint-resolution")?.value;
         const note = document.getElementById("admin-complaint-note")?.value.trim();
+        const refundAmount = Number(document.getElementById("admin-complaint-refund-amount")?.value);
         if (!note || note.length < 10 || note.length > 1000) {
           showToast("Ghi chú kết luận cần có từ 10 đến 1.000 ký tự.", "warning");
+          return;
+        }
+        if (resolution === "partial_refund" && (!Number.isSafeInteger(refundAmount) || refundAmount <= 0)) {
+          showToast("Nhập số tiền hoàn một phần lớn hơn 0.", "warning");
           return;
         }
         return runActiveComplaintAction(
           (id) => apiFetch(`/api/admin/complaints/${encodeURIComponent(id)}/resolve`, {
             method: "POST",
-            body: JSON.stringify({ resolution_type: resolution, resolution_note: note }),
+            body: JSON.stringify({
+              resolution_type: resolution,
+              resolution_note: note,
+              ...(resolution === "partial_refund" ? { refund_amount_vnd: refundAmount } : {}),
+            }),
           }),
           "Đã lưu quyết định xử lý khiếu nại.",
         );
       }
 
-      async function loadSellerComplaints() {
-        const content = document.getElementById("seller-complaints-content");
-        if (!content) return;
-        if (!state.token || !state.user) {
-          state.sellerComplaints = [];
-          content.innerHTML = `<div class="rounded-2xl bg-slate-50 p-5 text-sm text-ink-600">Vui lòng đăng nhập để kiểm tra khiếu nại nhận được.</div>`;
-          return;
-        }
-        if (isLocalAuthToken(state.token)) {
-          state.sellerComplaints = [];
-          content.innerHTML = `<div class="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900">Khiếu nại cần kết nối máy chủ; dữ liệu offline không được giả lập.</div>`;
-          return;
-        }
-        state.sellerComplaintsLoading = true;
-        state.sellerComplaintsError = null;
-        renderSellerComplaints();
-        try {
-          const response = await apiFetch("/api/seller/complaints");
-          if (!Array.isArray(response.items)) {
-            throw new Error("Máy chủ trả về danh sách khiếu nại không hợp lệ.");
-          }
-          state.sellerComplaints = response.items;
-        } catch (error) {
-          state.sellerComplaintsError = error.message || "Không kết nối được máy chủ.";
-        } finally {
-          state.sellerComplaintsLoading = false;
-          renderSellerComplaints();
-        }
-      }
-
-      function renderSellerComplaints() {
-        const content = document.getElementById("seller-complaints-content");
-        if (!content) return;
-        if (state.sellerComplaintsLoading) {
-          content.innerHTML = `<div class="rounded-2xl bg-slate-50 p-5 text-center text-sm text-ink-600" role="status">Đang tải khiếu nại...</div>`;
-          return;
-        }
-        if (state.sellerComplaintsError) {
-          content.innerHTML = `<div class="rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-700">${escapeHtml(state.sellerComplaintsError)} <button type="button" onclick="loadSellerComplaints()" class="ml-2 underline">Thử lại</button></div>`;
-          return;
-        }
-        if (!state.sellerComplaints.length) {
-          content.innerHTML = `<div class="rounded-2xl bg-slate-50 p-5 text-center text-sm text-ink-600">Bạn chưa nhận được khiếu nại nào.</div>`;
-          return;
-        }
-        content.innerHTML = state.sellerComplaints.map((item) => {
-          const snapshot = item.product_snapshot || {};
-          const responseForm = item.status === "open" ? `
-            <label class="mt-3 block text-sm font-semibold text-ink-800">Phản hồi (10–1.000 ký tự)
-              <textarea minlength="10" maxlength="1000" rows="3" class="seller-complaint-note mt-1 w-full rounded-xl border border-slate-200 bg-white p-3 text-sm" placeholder="Nêu rõ quan điểm và phương án..."></textarea>
-            </label>
-            <div class="mt-2 flex flex-wrap gap-2">
-              <button type="button" data-complaint-id="${escapeHtml(item.id)}" onclick="respondToSellerComplaint(this,true)" class="min-h-11 rounded-xl bg-eco-700 px-4 py-2 text-sm font-semibold text-white">Chấp nhận</button>
-              <button type="button" data-complaint-id="${escapeHtml(item.id)}" onclick="respondToSellerComplaint(this,false)" class="min-h-11 rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-ink-700">Phản biện</button>
-            </div>` : "";
-          return `
-            <article data-seller-complaint class="rounded-2xl border border-slate-200 bg-white p-4">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                ${complaintStatusBadge(item.status)}
-                <button type="button" data-complaint-id="${escapeHtml(item.id)}" onclick="openComplaintDetailFromSeller(this.dataset.complaintId)" class="min-h-11 rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-ink-700">Xem chi tiết</button>
-              </div>
-              <h4 class="mt-2 font-bold text-ink-900">${escapeHtml(snapshot.title || "Sản phẩm đã mua")}</h4>
-              <p class="mt-1 text-sm text-ink-600">${escapeHtml(complaintReasonLabels[item.reason_code] || item.reason_code)}</p>
-              <p class="mt-2 whitespace-pre-wrap break-words text-sm text-ink-700">${escapeHtml(item.description)}</p>
-              ${responseForm}
-            </article>`;
-        }).join("");
-      }
-
-      async function respondToSellerComplaint(button, accepted) {
-        const note = button.closest("[data-seller-complaint]")?.querySelector(".seller-complaint-note")?.value.trim();
-        const complaintId = button.dataset.complaintId;
-        if (!note || note.length < 10 || note.length > 1000) {
-          showToast("Phản hồi cần có từ 10 đến 1.000 ký tự.", "warning");
-          return;
-        }
-        if (isLocalAuthToken(state.token)) {
-          showToast("Phản hồi khiếu nại cần kết nối máy chủ.", "warning");
-          return;
-        }
-        button.disabled = true;
-        try {
-          await apiFetch(`/api/complaints/${encodeURIComponent(complaintId)}/seller-response`, {
-            method: "POST",
-            body: JSON.stringify({ accepted, note }),
-          });
-          showToast("Đã gửi phản hồi cho khách hàng.", "success");
-          await loadSellerComplaints();
-          state.complaintBadgeLoadedAt = 0;
-          await refreshComplaintBadge();
-        } catch (error) {
-          button.disabled = false;
-          showToast(`Không thể gửi phản hồi: ${error.message}`, "error");
-        }
+      function toggleAdminComplaintRefundAmount() {
+        const field = document.getElementById("admin-complaint-refund-amount-field");
+        const input = document.getElementById("admin-complaint-refund-amount");
+        const isPartialRefund = document.getElementById("admin-complaint-resolution")?.value === "partial_refund";
+        field?.classList.toggle("hidden", !isPartialRefund);
+        if (input) input.required = isPartialRefund;
       }
 
       function openComplaintModal(orderId, productId) {
@@ -13330,161 +13199,6 @@
             button.disabled = false;
             button.textContent = "Gửi khiếu nại";
           }
-        }
-      }
-
-      function setSellerListingFilter(status) {
-        if (!["available", "sold", "cancelled"].includes(status)) return;
-        state.sellerListingFilter = status;
-        renderSellerListings();
-      }
-
-      async function loadSellerListings() {
-        if (!state.token) {
-          state.sellerListings = [];
-          state.sellerListingsError = null;
-          state.sellerListingsLoading = false;
-          renderSellerListings();
-          return;
-        }
-
-        state.sellerListingsLoading = true;
-        state.sellerListingsError = null;
-        renderSellerListings();
-        try {
-          const response = await apiFetch("/api/seller/listings");
-          if (!response || !Array.isArray(response.items)) {
-            throw new Error("Backend trả về danh sách tin bán không hợp lệ.");
-          }
-          state.sellerListings = response.items.map((item) => ({
-            ...item,
-            name: item.title || item.name,
-            condition_percent: item.condition_score,
-            image_url: normalizeProductImage(item.image_url),
-          }));
-        } catch (error) {
-          state.sellerListingsError = error.message;
-        } finally {
-          state.sellerListingsLoading = false;
-          renderSellerListings();
-        }
-      }
-
-      function renderSellerListings() {
-        const listingsContent = document.getElementById(
-          "seller-listings-content",
-        );
-        const listingsByStatus = {
-          available: state.sellerListings.filter(
-            (listing) => listing.status === "available",
-          ),
-          sold: state.sellerListings.filter(
-            (listing) => listing.status === "sold",
-          ),
-          cancelled: state.sellerListings.filter(
-            (listing) => listing.status === "cancelled",
-          ),
-        };
-
-        document.getElementById("seller-active-count").textContent =
-          listingsByStatus.available.length;
-        document.getElementById("seller-sold-count").textContent =
-          listingsByStatus.sold.length;
-        document.getElementById("seller-cancelled-count").textContent =
-          listingsByStatus.cancelled.length;
-
-        document
-          .querySelectorAll(".seller-listing-filter")
-          .forEach((button) => {
-            const active =
-              button.dataset.sellerFilter === state.sellerListingFilter;
-            button.className = active
-              ? "seller-listing-filter px-4 py-2 rounded-xl text-xs font-semibold bg-ink-900 text-white"
-              : "seller-listing-filter px-4 py-2 rounded-xl text-xs font-medium bg-white text-ink-700 border border-slate-200";
-          });
-
-        if (!state.token) {
-          listingsContent.innerHTML =
-            '<div class="rounded-2xl bg-slate-50 p-8 text-center text-sm text-ink-600">Vui lòng đăng nhập để xem và quản lý sản phẩm bạn đã đăng bán.</div>';
-          return;
-        }
-        if (state.sellerListingsLoading) {
-          listingsContent.innerHTML =
-            '<div class="rounded-2xl bg-slate-50 p-8 text-center text-sm text-ink-600">Đang tải đơn bán của bạn...</div>';
-          return;
-        }
-        if (state.sellerListingsError) {
-          listingsContent.innerHTML = `<div class="rounded-2xl bg-rose-50 p-5 text-sm text-rose-700">Không tải được đơn bán: ${escapeHtml(state.sellerListingsError)}</div>`;
-          return;
-        }
-
-        const filteredListings = listingsByStatus[state.sellerListingFilter];
-        if (filteredListings.length === 0) {
-          const emptyMessages = {
-            available: "Bạn chưa có sản phẩm nào đang bán.",
-            sold: "Chưa có sản phẩm nào được bán.",
-            cancelled: "Bạn chưa hủy tin bán nào.",
-          };
-          listingsContent.innerHTML = `<div class="rounded-2xl bg-slate-50 p-8 text-center text-sm text-ink-600">${emptyMessages[state.sellerListingFilter]}</div>`;
-          return;
-        }
-
-        const statusLabels = {
-          available: "Đang bán",
-          sold: "Đã bán",
-          cancelled: "Đã hủy",
-        };
-        listingsContent.innerHTML = filteredListings
-          .map((listing) => {
-            const date = listing.created_at
-              ? new Date(listing.created_at).toLocaleDateString("vi-VN")
-              : "";
-            const action =
-              listing.status === "available"
-                ? `<button data-listing-id="${escapeHtml(listing.id)}" onclick="cancelSellerListing(this.dataset.listingId)" class="px-3 py-2 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 text-xs font-semibold">Hủy tin</button>`
-                : `<span class="text-xs font-semibold ${listing.status === "sold" ? "text-eco-700" : "text-ink-500"}">${statusLabels[listing.status] || "Không xác định"}</span>`;
-            return `
-              <article class="flex flex-col sm:flex-row sm:items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4">
-                <img src="${escapeHtml(normalizeProductImage(listing.image_url))}" alt="${escapeHtml(listing.name)}" loading="lazy" decoding="async" class="h-28 w-24 rounded-xl bg-sand-50 object-cover" />
-                <div class="min-w-0 flex-1">
-                  <div class="flex flex-wrap items-center gap-2">
-                    <span class="rounded-full bg-eco-50 px-2.5 py-1 text-[11px] font-semibold text-eco-700">${statusLabels[listing.status] || "Không xác định"}</span>
-                    <span class="text-[11px] text-ink-400">Đăng ngày ${escapeHtml(date || "—")}</span>
-                  </div>
-                  <h3 class="mt-1 truncate text-sm font-bold text-ink-900">${escapeHtml(listing.name)}</h3>
-                  <p class="mt-1 text-xs text-ink-500">${escapeHtml(listing.category)} • Size ${escapeHtml(listing.size)} • ${escapeHtml(listing.color)}</p>
-                  <p class="mt-1 text-sm font-bold text-eco-700">${formatVND(listing.price)}</p>
-                </div>
-                <div class="flex shrink-0 flex-col gap-2">${action}<button type="button" class="min-h-11 rounded-xl border border-eco-300 px-3 text-xs font-bold text-eco-700" data-seller-id="${escapeHtml(state.user?.id || "")}" onclick="openSellerProfile(this.dataset.sellerId)">Quản lý đánh giá</button></div>
-              </article>
-            `;
-          })
-          .join("");
-      }
-
-      async function cancelSellerListing(productId) {
-        const listing = state.sellerListings.find(
-          (item) => item.id === productId,
-        );
-        if (!listing || listing.status !== "available") return;
-        if (
-          !window.confirm(
-            `Bạn có chắc muốn hủy tin "${listing.name}"? Sản phẩm sẽ không còn hiển thị trên gian hàng.`,
-          )
-        ) {
-          return;
-        }
-
-        try {
-          const result = await apiFetch(
-            `/api/seller/listings/${encodeURIComponent(productId)}/cancel`,
-            { method: "POST" },
-          );
-          await syncFromBackend(false);
-          await loadSellerListings();
-          showToast(result.message || "Đã hủy tin bán.", "success");
-        } catch (error) {
-          showToast(`Không thể hủy tin bán: ${error.message}`, "error");
         }
       }
 
@@ -14846,8 +14560,7 @@
         if (tabName === "orders") loadMyOrders();
         updateOrdersPolling();
         if (tabName === "green") loadImpactData();
-        if (tabName === "seller") loadSellerListings();
-        if (tabName === "seller") loadSellerComplaints();
+        if (tabName === "seller") loadSellerOrders();
         if (tabName === "complaints") loadComplaints();
         if (tabName === "messages") {
           loadConversations();
@@ -15021,6 +14734,7 @@
         });
       });
     </script>
+    <script src="/seller.js"></script>
     <script>
       (() => {
         const intro = document.getElementById("section-intro");

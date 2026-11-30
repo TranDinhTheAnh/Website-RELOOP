@@ -14,7 +14,21 @@ uvicorn reloop_backend:app --port 8000
 
 Tài khoản Minh Anh chỉ còn là dữ liệu mẫu, không thể đăng nhập. Session token được lưu dưới dạng hash; token cũ được chuyển đổi khi khởi động, và endpoint đăng xuất thu hồi phiên hiện tại. Backend giới hạn 10 lần đăng nhập sai cho mỗi email trong 15 phút. Các kết nối SQLite bật kiểm tra khóa ngoại.
 
-`RELOOP_CORS_ORIGINS` là danh sách origin được phép, phân cách bằng dấu phẩy. Mặc định gồm website Render và `localhost`/`127.0.0.1:8080`; thêm origin frontend tùy chỉnh vào biến môi trường Render nếu cần. CORS không bật cookie credentials.
+`RELOOP_CORS_ORIGINS` là danh sách origin được phép, phân cách bằng dấu phẩy. Mặc định gồm website Render, `https://reloop.help`, `https://www.reloop.help` và `localhost`/`127.0.0.1:8080`; khi đặt biến này trên Render, hãy giữ các origin frontend cần dùng trong danh sách tùy chỉnh. CORS không bật cookie credentials.
+
+`ORDER_SIMULATION_ENABLED` mặc định là `1`, cho phép mô phỏng trạng thái giao hàng của đơn cũ và chặng giao sau khi người bán bàn giao; đặt `0` để tắt. `ORDER_SIM_STEP_SECONDS` điều chỉnh thời gian mỗi bước mô phỏng (được giới hạn trong khoảng 20–30 giây). `PLATFORM_FEE_RATE` mặc định là `0.05` và cấu hình tỷ lệ phí sàn được trừ khỏi sổ người bán khi đơn hoàn tất.
+
+Sổ người bán ghi giá bán dương và phí sàn âm trong cùng giao dịch hoàn tất đơn; yêu cầu rút tạo bút toán âm để giữ số dư ngay, rồi mô phỏng thành `paid` sau `SELLER_PAYOUT_SIM_SECONDS` (mặc định 5 giây, giới hạn 3–30 giây). Trạng thái payout tiến triển khi ứng dụng đọc số dư/sổ giao dịch; giao diện doanh thu tự làm mới trong khi còn yêu cầu đang xử lý. Không có ngân hàng hoặc dịch vụ thanh toán bên ngoài. Tài khoản nhận tiền chỉ dành cho dữ liệu giả và API chỉ trả bốn số cuối. Phân xử hoàn tiền toàn bộ ghi âm giá sản phẩm; hoàn một phần yêu cầu admin nhập số tiền và ghi âm đúng số tiền đó. Số dư người bán được phép âm sau hoàn tiền và khi số dư không dương thì không thể rút.
+
+Seller Center có API sửa tin chỉ cho sản phẩm đang bán, kiểm tra lại trạng thái và giữ chỗ trong câu lệnh cập nhật để tránh đua với checkout. Danh mục và tình trạng AI không thể sửa. Doanh thu 30 ngày tính tổng sale/phí/hoàn tiền trên sổ (không tính payout); tỷ lệ khiếu nại là số đơn hoàn tất có khiếu nại chia cho tổng đơn hoàn tất; điểm uy tín dùng điểm đánh giá đã công bố hiện có. API xuất CSV cho đơn hàng, sổ giao dịch và tin bán chỉ lọc dữ liệu của người bán đang đăng nhập; giá trị bắt đầu bằng `=`, `+`, `-` hoặc `@` được thêm dấu nháy đơn để giảm nguy cơ CSV formula injection.
+
+Dữ liệu demo Seller Center được tạo riêng, không tự chạy khi khởi động backend:
+
+```powershell
+python scripts\seed_seller_demo.py --confirm-demo-data
+```
+
+Lệnh tạo hai người bán, một người mua, tin bán, đơn ở nhiều trạng thái và khiếu nại hoàn một phần; mật khẩu ngẫu nhiên chỉ in ra ở lần tạo tài khoản đầu tiên. Script từ chối chạy khi `DATABASE_URL` đang trỏ tới PostgreSQL/Neon, trừ khi người vận hành chủ động thêm `--allow-remote-database`. Không dùng dữ liệu này cho thanh toán thật.
 
 Vé WebSocket được gửi qua subprotocol thay vì query string để tránh lộ trong access log; endpoint cũng từ chối vé đã dùng hoặc hết hạn.
 
