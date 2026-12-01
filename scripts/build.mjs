@@ -2,6 +2,10 @@ import { copyFile, cp, mkdir, readFile } from "node:fs/promises";
 import { Script } from "node:vm";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+
+const execFileAsync = promisify(execFile);
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const sourcePath = resolve(root, "index.html");
@@ -23,6 +27,20 @@ for (const [index, match] of [...scriptTags].entries()) {
 new Script(sellerScript, { filename: "seller.js" });
 
 await mkdir(dirname(outputPath), { recursive: true });
+await execFileAsync(
+  process.execPath,
+  [
+    resolve(root, "node_modules", "tailwindcss", "lib", "cli", "index.js"),
+    "-c",
+    resolve(root, "tailwind.config.js"),
+    "-i",
+    resolve(root, "tailwind.input.css"),
+    "-o",
+    resolve(root, "dist", "tailwind.css"),
+    "--minify",
+  ],
+  { cwd: root },
+);
 await copyFile(sourcePath, outputPath);
 await copyFile(sellerScriptPath, resolve(root, "dist", "seller.js"));
 await copyFile(sellerStylePath, resolve(root, "dist", "seller.css"));

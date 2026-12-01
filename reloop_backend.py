@@ -75,7 +75,7 @@ RELOOP_CORS_ORIGINS = tuple(
     origin.strip().rstrip("/")
     for origin in os.getenv(
         "RELOOP_CORS_ORIGINS",
-        "https://website-reloop-1.onrender.com,https://reloop.help,https://www.reloop.help,http://localhost:8080,http://127.0.0.1:8080",
+        "https://website-reloop-1.onrender.com,https://reloop.help,https://www.reloop.help,http://localhost:8080,http://127.0.0.1:8080,http://localhost:4173,http://127.0.0.1:4173",
     ).split(",")
     if origin.strip()
 )
