@@ -207,25 +207,6 @@ function mountSellerCenter() {
   section.addEventListener("input", handleSellerListingPreviewInput);
 }
 
-function sellerSetFormBusy(form, busy, label = "Đang xử lý…") {
-  if (!form) return;
-  form.setAttribute("aria-busy", String(busy));
-  const submit = form.querySelector('button[type="submit"]');
-  if (busy && submit && !submit.dataset.sellerIdleLabel) {
-    submit.dataset.sellerIdleLabel = submit.textContent;
-  }
-  form.querySelectorAll("button, input, textarea, select").forEach((control) => {
-    if (busy) {
-      control.dataset.sellerWasDisabled = control.disabled ? "true" : "false";
-      control.disabled = true;
-    } else if (control.dataset.sellerWasDisabled !== "true") {
-      control.disabled = false;
-    }
-    delete control.dataset.sellerWasDisabled;
-  });
-  if (submit) submit.textContent = busy ? label : submit.dataset.sellerIdleLabel || submit.textContent;
-}
-
 function handleSellerCenterClick(event) {
   const button = event.target.closest("button");
   if (!button) return;
@@ -472,23 +453,8 @@ async function saveSellerPayoutAccount(form) {
     account_number: String(values.get("account_number") || "").trim(),
     account_name: String(values.get("account_name") || "").trim(),
   };
-  if (!payload.bank_name || payload.bank_name.length > 80) {
-    showToast("Vui lòng nhập tên ngân hàng (tối đa 80 ký tự).", "warning");
-    form.elements.bank_name.focus();
-    return;
-  }
-  if (!/^\d{6,20}$/.test(payload.account_number)) {
-    showToast("Số tài khoản giả phải gồm 6–20 chữ số.", "warning");
-    form.elements.account_number.focus();
-    return;
-  }
-  if (!payload.account_name || payload.account_name.length > 100) {
-    showToast("Vui lòng nhập tên chủ tài khoản (tối đa 100 ký tự).", "warning");
-    form.elements.account_name.focus();
-    return;
-  }
   sellerUi.financeSaving = true;
-  sellerSetFormBusy(form, true, "Đang lưu…");
+  form.querySelector("button[type=submit]").disabled = true;
   try {
     await apiFetch("/api/seller/payout-account", {
       method: "PUT",
@@ -501,7 +467,7 @@ async function saveSellerPayoutAccount(form) {
     showToast(`Không thể lưu tài khoản nhận tiền: ${error.message}`, "error");
   } finally {
     sellerUi.financeSaving = false;
-    sellerSetFormBusy(form, false);
+    form.querySelector("button[type=submit]").disabled = false;
   }
 }
 
@@ -510,17 +476,10 @@ async function createSellerPayout(form) {
   const amountVnd = Number(form.elements.amount_vnd.value);
   if (!Number.isSafeInteger(amountVnd) || amountVnd <= 0) {
     showToast("Số tiền rút phải là số nguyên lớn hơn 0.", "warning");
-    form.elements.amount_vnd.focus();
-    return;
-  }
-  const available = Number(sellerUi.balance?.available_vnd || 0);
-  if (amountVnd > available) {
-    showToast("Số tiền rút không được vượt số dư khả dụng.", "warning");
-    form.elements.amount_vnd.focus();
     return;
   }
   sellerUi.financeSaving = true;
-  sellerSetFormBusy(form, true, "Đang tạo…");
+  form.querySelector("button[type=submit]").disabled = true;
   try {
     await apiFetch("/api/seller/payouts", {
       method: "POST",
@@ -533,7 +492,7 @@ async function createSellerPayout(form) {
     showToast(`Không thể tạo yêu cầu rút: ${error.message}`, "error");
   } finally {
     sellerUi.financeSaving = false;
-    sellerSetFormBusy(form, false);
+    form.querySelector("button[type=submit]").disabled = false;
   }
 }
 
@@ -948,22 +907,17 @@ async function cancelSellerListing(productId) {
   const listing = state.sellerListings.find((item) => item.id === productId);
   if (!listing || listing.status !== "available") return;
   if (!window.confirm(`Bạn có chắc muốn hủy tin "${listing.name}"? Sản phẩm sẽ không còn hiển thị trên gian hàng.`)) return;
-  const button = document.querySelector(`[data-listing-action="cancel"][data-listing-id="${CSS.escape(productId)}"]`);
-  if (button) button.disabled = true;
   try {
     const result = await apiFetch(`/api/seller/listings/${encodeURIComponent(productId)}/cancel`, { method: "POST" });
     await syncFromBackend(false);
     await loadSellerListings();
     showToast(result.message || "Đã hủy tin bán.", "success");
   } catch (error) {
-    if (button) button.disabled = false;
     showToast(`Không thể hủy tin bán: ${error.message}`, "error");
   }
 }
 
 async function relistSellerListing(productId) {
-  const button = document.querySelector(`[data-listing-action="relist"][data-listing-id="${CSS.escape(productId)}"]`);
-  if (button) button.disabled = true;
   try {
     const result = await apiFetch(
       `/api/seller/listings/${encodeURIComponent(productId)}/relist`,
@@ -972,7 +926,6 @@ async function relistSellerListing(productId) {
     await loadSellerListings();
     showToast(result.message || "Đã đăng lại tin bán.", "success");
   } catch (error) {
-    if (button) button.disabled = false;
     showToast(`Không thể đăng lại tin bán: ${error.message}`, "error");
   }
 }
@@ -1072,14 +1025,8 @@ async function saveSellerListing(form) {
     showToast("Giá bán và giá gốc phải là số nguyên hợp lệ.", "warning");
     return;
   }
-  if (price < 30000 || price > 100000000 || originalPrice < 50000 || originalPrice > 100000000) {
-    showToast("Giá tin bán phải nằm trong giới hạn được quy định.", "warning");
-    (price < 30000 || price > 100000000 ? form.elements.price : form.elements.original_price).focus();
-    return;
-  }
   if (price > originalPrice) {
     showToast("Giá bán không được cao hơn giá gốc.", "warning");
-    form.elements.price.focus();
     return;
   }
   const payload = {
@@ -1187,12 +1134,9 @@ async function downloadSellerCsv(kind) {
   document.querySelectorAll("[data-seller-export]").forEach((button) => {
     button.disabled = true;
   });
-  const controller = new AbortController();
-  const timeoutId = window.setTimeout(() => controller.abort("timeout"), 20000);
   try {
     const response = await fetch(`${API_BASE}${target[0]}`, {
       headers: { Authorization: `Bearer ${state.token}` },
-      signal: controller.signal,
     });
     if (!response.ok) {
       let message = `Không thể xuất CSV (HTTP ${response.status}).`;
@@ -1212,12 +1156,8 @@ async function downloadSellerCsv(kind) {
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     showToast("Đã tải tệp CSV.", "success");
   } catch (error) {
-    const message = controller.signal.reason === "timeout"
-      ? "Máy chủ phản hồi chậm. Vui lòng thử lại."
-      : error.message;
-    showToast(`Không thể xuất CSV: ${message}`, "error");
+    showToast(`Không thể xuất CSV: ${error.message}`, "error");
   } finally {
-    window.clearTimeout(timeoutId);
     sellerUi.csvExporting = null;
     document.querySelectorAll("[data-seller-export]").forEach((button) => {
       button.disabled = false;
@@ -1298,10 +1238,6 @@ async function respondToSellerComplaint(button, accepted) {
     showToast("Phản hồi khiếu nại cần kết nối máy chủ.", "warning");
     return;
   }
-  const actions = button.closest(".seller-complaint-actions");
-  actions?.querySelectorAll("button").forEach((action) => {
-    action.disabled = true;
-  });
   button.disabled = true;
   try {
     await apiFetch(`/api/complaints/${encodeURIComponent(complaintId)}/seller-response`, {

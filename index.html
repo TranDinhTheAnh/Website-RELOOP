@@ -6,13 +6,52 @@
     <title>RE:LOOP — Thời Trang Tuần Hoàn Tích Hợp AI</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="preconnect" href="https://images.unsplash.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..700&family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&subset=vietnamese&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="/seller.css" />
-    <link rel="stylesheet" href="/tailwind.css" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: [
+                '"Plus Jakarta Sans"',
+                '"Inter"',
+                "-apple-system",
+                "BlinkMacSystemFont",
+                "sans-serif",
+              ],
+              display: ['"Fraunces"', '"Plus Jakarta Sans"', "serif"],
+            },
+            colors: {
+              eco: {
+                50: "#ECFDF5",
+                100: "#D1FAE5",
+                200: "#A7F3D0",
+                500: "#10B981",
+                600: "#059669",
+                700: "#047857",
+                900: "#064E3B",
+              },
+              sand: {
+                50: "#FAF8F5",
+                100: "#F5F2EB",
+                200: "#E8E2D5",
+                300: "#D5CBB8",
+              },
+              ink: {
+                900: "#111827",
+                700: "#374151",
+                500: "#6B7280",
+              },
+            },
+          },
+        },
+      };
+    </script>
     <script>
       const savedReloopTheme = localStorage.getItem("reloop_theme");
       const prefersDarkTheme = window.matchMedia(
@@ -3066,17 +3105,9 @@
         background: var(--surface);
         color: var(--ink-900);
         box-shadow: var(--shadow-float);
-        opacity: 0;
-        pointer-events: none;
         transition:
           transform var(--duration-fast) ease,
-          color var(--duration-fast) ease,
-          opacity var(--duration-fast) ease;
-      }
-
-      .intro-back-to-top.is-visible {
-        opacity: 1;
-        pointer-events: auto;
+          color var(--duration-fast) ease;
       }
 
       .intro-back-to-top:hover {
@@ -3219,16 +3250,12 @@
         }
 
         .intro-heading {
-          width: 100%;
-          max-width: 100%;
-          font-size: clamp(2.75rem, 11.5vw, 3.75rem);
-          line-height: 1.02;
-          overflow-wrap: normal;
-          text-wrap: balance;
+          max-width: 11ch;
+          font-size: clamp(3rem, 14vw, 4.5rem);
         }
 
         .intro-type-slot {
-          min-height: 2.1em;
+          min-height: 3em;
         }
 
         .intro-lede {
@@ -3407,8 +3434,8 @@
         .intro-back-to-top {
           right: 0.85rem;
           bottom: 6rem;
-          width: 44px;
-          min-height: 44px;
+          width: 2.65rem;
+          min-height: 2.65rem;
         }
       }
 
@@ -3679,10 +3706,6 @@
 
         #auth-guest-area button:last-child {
           display: none;
-        }
-
-        #auth-guest-area {
-          gap: 0.15rem;
         }
 
         .theme-toggle {
@@ -4558,7 +4581,7 @@
 
       @media (max-width: 420px) {
         #auth-guest-area button:last-child {
-          display: none;
+          display: inline-flex;
         }
       }
 
@@ -5328,9 +5351,9 @@
                     </svg>
                     <span>+ Điểm Xanh</span>
                   </div>
-                  <span class="intro-resell-button" aria-hidden="true">
+                  <button type="button" class="intro-resell-button" tabindex="-1">
                     Ký gửi lại 1 chạm
-                  </span>
+                  </button>
                 </div>
                 <div class="intro-step-meta">
                   <span class="intro-step-number">03</span>
@@ -7862,49 +7885,15 @@
         if (!(options.body instanceof FormData) && !headers["Content-Type"]) {
           headers["Content-Type"] = "application/json";
         }
-        if (navigator.onLine === false) {
-          const err = new Error("Thiết bị đang ngoại tuyến. Kiểm tra kết nối và thử lại.");
-          err.isNetworkError = true;
-          throw err;
-        }
-        const controller = new AbortController();
-        const callerSignal = options.signal;
-        const abortFromCaller = () => controller.abort();
-        if (callerSignal) {
-          if (callerSignal.aborted) controller.abort();
-          else callerSignal.addEventListener("abort", abortFromCaller, { once: true });
-        }
-        const timeoutId = window.setTimeout(() => controller.abort("timeout"), 20000);
         let res;
         try {
-          res = await fetch(`${API_BASE}${path}`, {
-            ...options,
-            headers,
-            signal: controller.signal,
-          });
+          res = await fetch(`${API_BASE}${path}`, { ...options, headers });
         } catch (netErr) {
-          const timedOut = controller.signal.reason === "timeout";
-          const err = new Error(
-            timedOut
-              ? "Máy chủ phản hồi chậm. Vui lòng thử lại."
-              : "Không thể kết nối máy chủ Backend.",
-          );
+          const err = new Error("Không thể kết nối máy chủ Backend.");
           err.isNetworkError = true;
-          err.status = timedOut ? 408 : 0;
-          throw err;
-        } finally {
-          window.clearTimeout(timeoutId);
-          callerSignal?.removeEventListener("abort", abortFromCaller);
-        }
-        let text;
-        try {
-          text = await res.text();
-        } catch {
-          const err = new Error("Không nhận đủ dữ liệu từ máy chủ. Vui lòng thử lại.");
-          err.isNetworkError = true;
-          err.status = 0;
           throw err;
         }
+        const text = await res.text();
         let data = {};
         try {
           data = text ? JSON.parse(text) : {};
@@ -7936,21 +7925,8 @@
           } else if (detail && typeof detail === "object") {
             errorMessage = detail.message || JSON.stringify(detail);
           }
-          const statusMessages = {
-            400: "Dữ liệu gửi lên không hợp lệ.",
-            401: "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.",
-            403: "Tài khoản không có quyền thực hiện thao tác này.",
-            404: "Không tìm thấy dữ liệu được yêu cầu.",
-            429: "Đã gửi quá nhiều yêu cầu. Vui lòng chờ rồi thử lại.",
-            500: "Máy chủ đang gặp sự cố. Vui lòng thử lại sau.",
-            502: "Máy chủ tạm thời không khả dụng. Vui lòng thử lại.",
-            503: "Máy chủ đang bảo trì hoặc quá tải. Vui lòng thử lại.",
-          };
           const err = new Error(
-            errorMessage ||
-              data.message ||
-              statusMessages[res.status] ||
-              `Máy chủ trả về lỗi HTTP ${res.status}.`,
+            errorMessage || data.message || `HTTP ${res.status}`,
           );
           err.status = res.status;
           err.isHttpError = true;
@@ -8001,20 +7977,12 @@
         }
 
         try {
-          const [prodRes, charityResponse] = await Promise.all([
-            apiFetch("/api/products?limit=200"),
-            apiFetch("/api/charity/projects").catch((error) => {
-              state.charityProjects = [];
-              state.charityProjectsError =
-                error.message || "Không tải được dự án quỹ.";
-              return null;
-            }),
-          ]);
+          const prodRes = await apiFetch("/api/products?limit=200");
           const rawProducts = Array.isArray(prodRes)
             ? prodRes
             : prodRes.items || prodRes.products || [];
-          if (charityResponse) {
-            try {
+          try {
+            const charityResponse = await apiFetch("/api/charity/projects");
             if (!Array.isArray(charityResponse.projects)) {
               throw new Error("Máy chủ trả về danh sách dự án quỹ không hợp lệ.");
             }
@@ -8026,11 +7994,10 @@
               goal: project.goal_vnd,
             }));
             state.charityProjectsError = null;
-            } catch (error) {
-              state.charityProjects = [];
-              state.charityProjectsError =
-                error.message || "Không tải được dự án quỹ.";
-            }
+          } catch (error) {
+            state.charityProjects = [];
+            state.charityProjectsError =
+              error.message || "Không tải được dự án quỹ.";
           }
           state.introApiProductCount = rawProducts.length;
           window.updateIntroProductCount?.(rawProducts.length);
@@ -15243,7 +15210,6 @@
         const root = document.documentElement;
         const scrollProgress = document.querySelector(".scroll-progress");
         const siteHeader = document.querySelector(".site-header");
-        const introBackToTop = document.querySelector(".intro-back-to-top");
         const prefersReducedMotion = window.matchMedia(
           "(prefers-reduced-motion: reduce)",
         ).matches;
@@ -15291,9 +15257,6 @@
           }
           if (siteHeader) {
             siteHeader.classList.toggle("is-scrolled", window.scrollY > 12);
-          }
-          if (introBackToTop) {
-            introBackToTop.classList.toggle("is-visible", window.scrollY > 240);
           }
         };
 
@@ -15419,6 +15382,11 @@
         };
 
         prepareImages(document.body);
+        new MutationObserver((records) => {
+          records.forEach((record) =>
+            record.addedNodes.forEach(prepareImages),
+          );
+        }).observe(document.body, { childList: true, subtree: true });
 
         const numberTargets = [
           "header-points",
@@ -15638,5 +15606,5 @@
         }
       })();
     </script>
-</body>
+  </body>
 </html>
