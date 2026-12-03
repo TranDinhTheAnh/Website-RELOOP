@@ -1,6 +1,5 @@
 .neon
 node_modules/
-tailwind.css
 .env
 .env.*
 !.env.example
