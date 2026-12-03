@@ -421,3 +421,83 @@ def test_admin_delete_buyer_cleans_review_foreign_keys(review_client, monkeypatc
         assert cursor.fetchone()["count"] == 0
         cursor.execute("SELECT COUNT(*) AS count FROM orders WHERE user_id = 'review-buyer'")
         assert cursor.fetchone()["count"] == 0
+
+
+def test_admin_delete_product_preserves_conversation_history(review_client, monkeypatch):
+    client, tokens = review_client
+    monkeypatch.setattr(backend, "ADMIN_EMAIL", "review-admin@example.test")
+    now = datetime.utcnow().isoformat()
+    with backend.get_db() as conn:
+        cursor = conn.cursor()
+        cursor.execute(
+            """
+            INSERT INTO conversations (
+                id, product_id, buyer_id, seller_id, created_at, updated_at
+            ) VALUES (?, 'review-product', 'review-buyer', 'review-seller', ?, ?)
+            """,
+            ("delete-product-conversation", now, now),
+        )
+        cursor.execute(
+            """
+            INSERT INTO messages (
+                id, conversation_id, sender_id, recipient_id, content, created_at
+            ) VALUES (
+                'delete-product-message', 'delete-product-conversation',
+                'review-buyer', 'review-seller', 'Xin chào', ?
+            )
+            """,
+            (now,),
+        )
+
+    deleted = client.delete(
+        "/api/products/review-product",
+        headers=auth(tokens["review-admin"]),
+    )
+
+    assert deleted.status_code == 200, deleted.text
+    assert deleted.json()["status"] == "admin_removed"
+    assert "lịch sử trò chuyện được giữ nguyên" in deleted.json()["message"]
+    catalog = client.get("/api/products?limit=1000")
+    assert all(item["id"] != "review-product" for item in catalog.json()["items"])
+    assert client.get("/api/products/review-product").status_code == 404
+    with backend.get_db() as conn:
+        cursor = conn.cursor()
+        cursor.execute("SELECT status FROM products WHERE id = 'review-product'")
+        assert cursor.fetchone()["status"] == "admin_removed"
+        cursor.execute(
+            "SELECT COUNT(*) AS count FROM conversations WHERE id = 'delete-product-conversation'"
+        )
+        assert cursor.fetchone()["count"] == 1
+        cursor.execute(
+            "SELECT COUNT(*) AS count FROM messages WHERE id = 'delete-product-message'"
+        )
+        assert cursor.fetchone()["count"] == 1
+
+
+def test_admin_cannot_delete_reserved_product(review_client, monkeypatch):
+    client, tokens = review_client
+    monkeypatch.setattr(backend, "ADMIN_EMAIL", "review-admin@example.test")
+    with backend.get_db() as conn:
+        cursor = conn.cursor()
+        cursor.execute(
+            "UPDATE products SET status = 'reserved' WHERE id = 'review-product'"
+        )
+        cursor.execute(
+            """
+            INSERT INTO product_reservations (product_id, order_id, expires_at)
+            VALUES ('review-product', 'review-order', ?)
+            """,
+            ((datetime.utcnow() + timedelta(minutes=5)).isoformat(),),
+        )
+
+    deleted = client.delete(
+        "/api/products/review-product",
+        headers=auth(tokens["review-admin"]),
+    )
+
+    assert deleted.status_code == 409
+    assert "đang được giữ chỗ" in deleted.json()["detail"]
+    with backend.get_db() as conn:
+        cursor = conn.cursor()
+        cursor.execute("SELECT status FROM products WHERE id = 'review-product'")
+        assert cursor.fetchone()["status"] == "reserved"

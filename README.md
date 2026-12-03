@@ -34,6 +34,8 @@ Vé WebSocket được gửi qua subprotocol thay vì query string để tránh 
 
 Trong trang quản trị tài khoản, admin có thể xóa vĩnh viễn người dùng cùng phiên đăng nhập, đơn hàng, tin nhắn, khiếu nại và dữ liệu liên quan. Tài khoản admin không thể bị xóa; việc xóa bị chặn khi sản phẩm của người bán còn nằm trong đơn chưa kết thúc. Tin đăng đã xuất hiện trong lịch sử mua của người khác sẽ được ẩn khỏi sàn và gỡ liên kết người bán nhưng giữ bản ghi để lịch sử đơn/tủ đồ không bị hỏng. Ảnh lưu trong Neon Object Storage của tin đăng không cần giữ sẽ được xóa cùng tài khoản.
 
+Admin có thể gỡ tin đăng khỏi gian hàng. Nếu tin đã có hội thoại, hệ thống giữ lịch sử tin nhắn và đánh dấu tin là đã gỡ; tin đang được giữ chỗ trong đơn hàng sẽ không thể xóa cho đến khi đơn được xử lý.
+
 ## Neon và Render
 
 Ứng dụng dùng custom auth hiện tại; Neon Auth đã được provision nhưng không dùng để đăng nhập. Để dùng Neon Postgres, cấu hình các biến môi trường sau trong Render Web Service:

@@ -6247,32 +6247,96 @@ def list_products(
     }
     query_sql += f" ORDER BY {order_map.get(sort, 'products.created_at DESC')}"
 
-    with get_db() as conn:
-        cursor = conn.cursor()
-        cursor.execute(count_sql, params)
-        total = cursor.fetchone()[0]
-        cursor.execute(query_sql + " LIMIT ? OFFSET ?", (*params, limit, offset))
-        paginated = [enrich_product_dict(r) for r in cursor.fetchall()]
-        review_summaries = _get_compact_seller_review_summaries(
-            cursor,
-            [item.get("seller_id") for item in paginated],
-        )
-        for item in paginated:
-            item["review_summary"] = review_summaries.get(
-                item.get("seller_id"),
-                {
-                    "score": REVIEW_BAYESIAN_PRIOR_SCORE,
-                    "review_count": 0,
-                    "badge": "Người bán mới",
-                    "is_new_seller": True,
-                },
-            )
-    return {
-        "total": total,
-        "limit": limit,
-        "offset": offset,
-        "items": paginated
+    request_started = time.perf_counter()
+    timings = {
+        "db_checkout_ms": 0.0,
+        "count_query_ms": 0.0,
+        "catalog_query_ms": 0.0,
+        "image_enrichment_ms": 0.0,
+        "review_summary_ms": 0.0,
+        "db_session_ms": 0.0,
     }
+    outcome = "error"
+    total = 0
+    paginated = []
+    try:
+        db_started = time.perf_counter()
+        try:
+            checkout_started = time.perf_counter()
+            with get_db() as conn:
+                timings["db_checkout_ms"] = (
+                    time.perf_counter() - checkout_started
+                ) * 1000
+                cursor = conn.cursor()
+
+                query_started = time.perf_counter()
+                cursor.execute(count_sql, params)
+                total = cursor.fetchone()[0]
+                timings["count_query_ms"] = (
+                    time.perf_counter() - query_started
+                ) * 1000
+
+                query_started = time.perf_counter()
+                cursor.execute(
+                    query_sql + " LIMIT ? OFFSET ?",
+                    (*params, limit, offset),
+                )
+                rows = cursor.fetchall()
+                timings["catalog_query_ms"] = (
+                    time.perf_counter() - query_started
+                ) * 1000
+
+                enrichment_started = time.perf_counter()
+                paginated = [enrich_product_dict(row) for row in rows]
+                timings["image_enrichment_ms"] = (
+                    time.perf_counter() - enrichment_started
+                ) * 1000
+
+                reviews_started = time.perf_counter()
+                review_summaries = _get_compact_seller_review_summaries(
+                    cursor,
+                    [item.get("seller_id") for item in paginated],
+                )
+                for item in paginated:
+                    item["review_summary"] = review_summaries.get(
+                        item.get("seller_id"),
+                        {
+                            "score": REVIEW_BAYESIAN_PRIOR_SCORE,
+                            "review_count": 0,
+                            "badge": "Người bán mới",
+                            "is_new_seller": True,
+                        },
+                    )
+                timings["review_summary_ms"] = (
+                    time.perf_counter() - reviews_started
+                ) * 1000
+        finally:
+            timings["db_session_ms"] = (time.perf_counter() - db_started) * 1000
+
+        outcome = "ok"
+        return {
+            "total": total,
+            "limit": limit,
+            "offset": offset,
+            "items": paginated,
+        }
+    finally:
+        logger.info(
+            "product_list_timing outcome=%s handler_ms=%.2f "
+            "db_session_ms=%.2f db_checkout_ms=%.2f count_query_ms=%.2f "
+            "catalog_query_ms=%.2f image_enrichment_ms=%.2f "
+            "review_summary_ms=%.2f total=%d rows=%d",
+            outcome,
+            (time.perf_counter() - request_started) * 1000,
+            timings["db_session_ms"],
+            timings["db_checkout_ms"],
+            timings["count_query_ms"],
+            timings["catalog_query_ms"],
+            timings["image_enrichment_ms"],
+            timings["review_summary_ms"],
+            total,
+            len(paginated),
+        )
 
 
 @app.get("/api/products/{product_id}", summary="Xem chi tiết sản phẩm & chứng nhận kiểm định")
@@ -6283,7 +6347,7 @@ def get_product_detail(product_id: str):
             SELECT products.*, users.name AS seller_name
             FROM products
             LEFT JOIN users ON users.id = products.seller_id
-            WHERE products.id = ?
+            WHERE products.id = ? AND products.status != 'admin_removed'
         """, (product_id,))
         row = cursor.fetchone()
         if not row:
@@ -6791,18 +6855,65 @@ def delete_marketplace_product(
     if not _is_admin_user(user):
         raise HTTPException(status_code=403, detail="Chỉ tài khoản quản trị viên mới được xóa sản phẩm.")
 
-    with get_db() as conn:
-        cursor = conn.cursor()
-        cursor.execute("SELECT id FROM products WHERE id = ?", (product_id,))
-        if not cursor.fetchone():
-            raise HTTPException(status_code=404, detail="Không tìm thấy sản phẩm cần xóa.")
+    try:
+        with get_db() as conn:
+            cursor = conn.cursor()
+            if DATABASE_URL:
+                lock_clause = " FOR UPDATE"
+            else:
+                cursor.execute("BEGIN IMMEDIATE")
+                lock_clause = ""
+            cursor.execute(
+                f"SELECT id FROM products WHERE id = ?{lock_clause}",
+                (product_id,),
+            )
+            if not cursor.fetchone():
+                raise HTTPException(status_code=404, detail="Không tìm thấy sản phẩm cần xóa.")
 
-        cursor.execute("DELETE FROM wardrobe_items WHERE source_product_id = ?", (product_id,))
-        cursor.execute("DELETE FROM products WHERE id = ?", (product_id,))
+            cursor.execute(
+                "SELECT 1 FROM product_reservations WHERE product_id = ? LIMIT 1",
+                (product_id,),
+            )
+            if cursor.fetchone():
+                raise HTTPException(
+                    status_code=409,
+                    detail="Sản phẩm đang được giữ chỗ trong đơn hàng, hãy xử lý đơn trước khi xóa.",
+                )
+
+            cursor.execute(
+                "SELECT 1 FROM conversations WHERE product_id = ? LIMIT 1",
+                (product_id,),
+            )
+            has_conversations = cursor.fetchone() is not None
+            if has_conversations:
+                cursor.execute(
+                    "UPDATE products SET status = 'admin_removed' WHERE id = ?",
+                    (product_id,),
+                )
+            else:
+                cursor.execute(
+                    "DELETE FROM wardrobe_items WHERE source_product_id = ?",
+                    (product_id,),
+                )
+                cursor.execute("DELETE FROM products WHERE id = ?", (product_id,))
+    except (sqlite3.IntegrityError, psycopg.IntegrityError) as error:
+        logger.warning(
+            "Admin product deletion was blocked by a related record (product_id=%s).",
+            product_id,
+        )
+        raise HTTPException(
+            status_code=409,
+            detail="Sản phẩm vừa phát sinh dữ liệu liên quan và chưa bị xóa. Hãy tải lại danh sách.",
+        ) from error
 
     return {
-        "message": "Xóa sản phẩm thành công.",
-        "product_id": product_id
+        "message": (
+            "Đã gỡ sản phẩm khỏi gian hàng; lịch sử trò chuyện được giữ nguyên."
+            if has_conversations
+            else "Xóa sản phẩm thành công."
+        ),
+        "product_id": product_id,
+        "status": "admin_removed" if has_conversations else "deleted",
     }
 
 

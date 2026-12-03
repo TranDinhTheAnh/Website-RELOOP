@@ -794,7 +794,12 @@ async function submitSellerShipment(orderId) {
 }
 
 function sellerListingMarkup(listing) {
-  const statusLabels = { available: "Đang bán", sold: "Đã bán", cancelled: "Đã hủy" };
+  const statusLabels = {
+    available: "Đang bán",
+    sold: "Đã bán",
+    cancelled: "Đã hủy",
+    admin_removed: "Đã gỡ bởi quản trị viên",
+  };
   let actions = "";
   if (listing.status === "available") {
     actions = `
@@ -869,7 +874,9 @@ function renderSellerListings() {
   const byStatus = {
     available: state.sellerListings.filter((item) => item.status === "available"),
     sold: state.sellerListings.filter((item) => item.status === "sold"),
-    cancelled: state.sellerListings.filter((item) => item.status === "cancelled"),
+    cancelled: state.sellerListings.filter((item) =>
+      ["cancelled", "admin_removed"].includes(item.status),
+    ),
   };
   document.querySelectorAll(".seller-listing-filter").forEach((button) => {
     const active = button.dataset.sellerFilter === state.sellerListingFilter;
@@ -886,7 +893,7 @@ function renderSellerListings() {
     const emptyMessages = {
       available: "Bạn chưa có sản phẩm nào đang bán.",
       sold: "Chưa có sản phẩm nào được bán.",
-      cancelled: "Bạn chưa hủy tin bán nào.",
+      cancelled: "Bạn chưa hủy hoặc bị gỡ tin bán nào.",
     };
     content.innerHTML = filtered.length
       ? filtered.map(sellerListingMarkup).join("")

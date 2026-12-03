@@ -3906,16 +3906,17 @@
           return;
 
         try {
-          await apiFetch(`/api/products/${encodeURIComponent(productId)}`, {
-            method: "DELETE",
-          });
+          const result = await apiFetch(
+            `/api/products/${encodeURIComponent(productId)}`,
+            { method: "DELETE" },
+          );
           state.products = state.products.filter(
             (item) => item.id !== productId,
           );
           document.getElementById("product-modal").classList.add("hidden");
           refreshAllUI();
           showToast(
-            `Đã xóa sản phẩm "${product.name}" khỏi gian hàng.`,
+            result.message || `Đã xóa sản phẩm "${product.name}" khỏi gian hàng.`,
             "success",
           );
         } catch (err) {
