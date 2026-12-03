@@ -1,9 +1,12 @@
 {
   "scripts": {
-    "build": "node scripts/build.mjs"
+    "build": "tailwindcss -c tailwind.config.cjs -i ./tailwind.input.css -o ./tailwind.css --minify && node scripts/build.mjs"
   },
   "dependencies": {
     "@neon/config": "^1.14.8",
     "@neon/env": "^2.1.11"
+  },
+  "devDependencies": {
+    "tailwindcss": "3.4.17"
   }
 }

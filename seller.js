@@ -198,10 +198,12 @@ function sellerOrdersMarkup() {
 function mountSellerCenter() {
   const oldSection = document.getElementById("section-seller");
   if (!oldSection) return;
+  const wasVisible = !oldSection.classList.contains("hidden");
   const holder = document.createElement("div");
   holder.innerHTML = sellerOrdersMarkup();
   oldSection.replaceWith(holder.firstElementChild);
   const section = document.getElementById("section-seller");
+  if (wasVisible) section.classList.remove("hidden");
   section.addEventListener("click", handleSellerCenterClick);
   section.addEventListener("submit", handleSellerCenterSubmit);
   section.addEventListener("input", handleSellerListingPreviewInput);
