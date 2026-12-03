@@ -3708,7 +3708,7 @@
         const modal = document.getElementById("product-modal");
         const box = document.getElementById("product-modal-content");
         box.innerHTML = `
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
           <div class="relative aspect-[4/5] rounded-2xl overflow-hidden bg-sand-50">
             <img src="${escapeHtml(normalizeProductImage(p.image_url))}" alt="${escapeHtml(p.name)}" loading="lazy" decoding="async" onerror="handleImageFallback(this)" class="w-full h-full object-cover" />
             <span class="absolute top-3 left-3 px-3 py-1 rounded-full bg-white/95 text-eco-700 text-xs font-bold">
@@ -3719,7 +3719,7 @@
             <div class="flex items-start justify-between gap-2">
               <div>
                 <span class="text-xs font-semibold text-eco-700">${escapeHtml(p.category)} • Vòng đời #${escapeHtml(p.cycle || 1)}</span>
-                <h3 class="text-2xl font-bold text-ink-900 mt-1">${escapeHtml(p.name)}</h3>
+                <h3 class="text-2xl lg:text-3xl leading-tight font-bold text-ink-900 mt-1">${escapeHtml(p.name)}</h3>
               </div>
               <button onclick="document.getElementById('product-modal').classList.add('hidden')" class="btn btn-icon btn-tertiary" aria-label="Đóng chi tiết sản phẩm" title="Đóng chi tiết sản phẩm">${renderUiIcon("close")}</button>
             </div>
@@ -3735,18 +3735,18 @@
             }
 
             <div class="flex items-baseline gap-3">
-              <span class="text-2xl font-bold text-eco-700">${formatVND(p.price)}</span>
+              <span class="text-3xl font-bold text-eco-700">${formatVND(p.price)}</span>
               <span class="text-sm text-ink-400 line-through">${formatVND(p.original_price)}</span>
             </div>
 
-            <div class="grid grid-cols-2 gap-2.5 text-xs">
-              <div class="p-3 rounded-xl bg-slate-50"><span class="text-ink-500 block">Chất liệu</span><strong>${escapeHtml(p.material)}</strong></div>
-              <div class="p-3 rounded-xl bg-slate-50"><span class="text-ink-500 block">Màu sắc</span><strong>${escapeHtml(p.color)}</strong></div>
-              <div class="p-3 rounded-xl bg-slate-50"><span class="text-ink-500 block">Kích cỡ</span><strong>Size ${escapeHtml(p.size)}</strong></div>
-              <div class="p-3 rounded-xl bg-slate-50"><span class="text-ink-500 block">Thưởng Điểm Xanh</span><strong class="text-eco-700">+50 ĐX</strong></div>
+            <div class="grid grid-cols-2 gap-3 text-sm">
+              <div class="p-3.5 rounded-xl bg-slate-50"><span class="text-ink-500 block">Chất liệu</span><strong>${escapeHtml(p.material)}</strong></div>
+              <div class="p-3.5 rounded-xl bg-slate-50"><span class="text-ink-500 block">Màu sắc</span><strong>${escapeHtml(p.color)}</strong></div>
+              <div class="p-3.5 rounded-xl bg-slate-50"><span class="text-ink-500 block">Kích cỡ</span><strong>Size ${escapeHtml(p.size)}</strong></div>
+              <div class="p-3.5 rounded-xl bg-slate-50"><span class="text-ink-500 block">Thưởng Điểm Xanh</span><strong class="text-eco-700">+50 ĐX</strong></div>
             </div>
 
-            <div class="p-3.5 rounded-2xl bg-sand-50 border border-sand-200 text-xs text-ink-700">
+            <div class="p-3.5 rounded-2xl bg-sand-50 border border-sand-200 text-sm leading-5 text-ink-700">
               <strong class="block text-ink-900 mb-1">Nhận xét kiểm định AI:</strong>
               ${escapeHtml(p.condition_note)}
             </div>
@@ -3767,11 +3767,11 @@
                 : ""
             }
 
-            <div class="product-modal-actions flex flex-col sm:flex-row gap-2.5 pt-2">
+            <div class="product-modal-actions grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
               ${
                 checkIsAdmin(state.user)
                   ? `
-                <button data-product-id="${productId}" onclick="deleteProduct(this.dataset.productId)" class="px-4 py-3 rounded-2xl bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 text-sm font-semibold">
+                <button data-product-id="${productId}" onclick="deleteProduct(this.dataset.productId)" class="w-full min-h-12 px-4 py-3 rounded-2xl bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 text-sm font-semibold">
                   Xóa sản phẩm
                 </button>
               `
@@ -3779,24 +3779,24 @@
               }
               ${
                 canCancelOwnProduct
-                  ? `<button type="button" data-product-id="${productId}" data-listing-cancel onclick="cancelOwnProductListing(this.dataset.productId)" class="flex-1 py-3 rounded-2xl border border-rose-200 bg-rose-50 text-rose-700 text-sm font-semibold hover:bg-rose-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700">Hủy tin bán</button>`
+                  ? `<button type="button" data-product-id="${productId}" data-listing-cancel onclick="cancelOwnProductListing(this.dataset.productId)" class="w-full min-h-12 py-3 rounded-2xl border border-rose-200 bg-rose-50 text-rose-700 text-sm font-semibold hover:bg-rose-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700">Hủy tin bán</button>`
                   : ""
               }
               ${
-                isOwnProduct
-                  ? `<button type="button" disabled class="flex-1 py-3 rounded-2xl bg-slate-100 text-ink-500 text-sm font-semibold cursor-not-allowed">Bạn không thể mua sản phẩm của mình</button>`
-                  : `<button data-product-id="${productId}" onclick="addProductToCartFromModal(this.dataset.productId)" class="flex-1 py-3 rounded-2xl bg-eco-600 hover:bg-eco-700 text-white text-sm font-semibold">Thêm vào giỏ hàng</button>`
+                !isOwnProduct
+                  ? `<button data-product-id="${productId}" onclick="addProductToCartFromModal(this.dataset.productId)" class="w-full min-h-12 py-3 rounded-2xl bg-eco-600 hover:bg-eco-700 text-white text-sm font-semibold">Thêm vào giỏ hàng</button>`
+                  : ""
               }
               ${
                 p.seller_id && p.seller_name && p.seller_id !== state.user?.id
                   ? `
-                <button data-product-id="${productId}" onclick="openSellerConversation(this.dataset.productId)" class="btn btn-secondary px-4 py-3 bg-white border border-eco-600 text-eco-700 hover:bg-eco-50 text-sm font-semibold">
+                <button data-product-id="${productId}" onclick="openSellerConversation(this.dataset.productId)" class="btn btn-secondary w-full min-h-12 px-4 py-3 bg-white border border-eco-600 text-eco-700 hover:bg-eco-50 text-sm font-semibold">
                   ${renderUiIcon("message", 16)} Nhắn tin người bán
                 </button>
               `
                   : ""
               }
-              <button data-product-id="${productId}" onclick="askAboutProduct(this.dataset.productId)" class="btn btn-primary px-4 py-3 text-xs">
+              <button data-product-id="${productId}" onclick="askAboutProduct(this.dataset.productId)" class="btn btn-primary w-full min-h-12 px-4 py-3 text-sm">
                 ${renderUiIcon("message", 16)} Hỏi AI về món này
               </button>
             </div>

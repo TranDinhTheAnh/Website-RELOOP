@@ -3955,6 +3955,15 @@
         max-height: 90dvh;
       }
 
+      #product-modal-content .product-modal-actions {
+        position: sticky;
+        bottom: 0;
+        z-index: 2;
+        padding: 0.75rem 0;
+        border-top: 1px solid var(--line);
+        background: var(--surface);
+      }
+
       #reconsign-modal > div {
         max-height: 92vh;
         max-height: 92dvh;
