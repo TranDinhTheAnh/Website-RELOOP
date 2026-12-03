@@ -11009,7 +11009,7 @@
         status.textContent = "Đang đối chiếu sản phẩm với mong muốn của bạn…";
         try {
           const controller = new AbortController();
-          const timeoutId = setTimeout(() => controller.abort(), 8000);
+          const timeoutId = setTimeout(() => controller.abort(), 35000);
           let response;
           try {
             response = await apiFetch("/api/ai/recommend-products", {
