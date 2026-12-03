@@ -145,17 +145,17 @@
             <button
               type="button"
               id="theme-toggle"
-              class="theme-toggle"
+              class="btn btn-icon btn-tertiary theme-toggle"
               aria-label="Bật giao diện tối"
               aria-pressed="false"
               title="Đổi giao diện sáng/tối"
             >
               <svg
-                class="theme-icon-light w-4 h-4"
+                class="icon icon-sm theme-icon-light w-4 h-4"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
-                stroke-width="1.8"
+                stroke-width="1.75"
                 aria-hidden="true"
               >
                 <circle cx="12" cy="12" r="4"></circle>
@@ -165,11 +165,11 @@
                 ></path>
               </svg>
               <svg
-                class="theme-icon-dark w-4 h-4"
+                class="icon icon-sm theme-icon-dark w-4 h-4"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
-                stroke-width="1.8"
+                stroke-width="1.75"
                 aria-hidden="true"
               >
                 <path
@@ -183,9 +183,9 @@
             <!-- Green Points Pill -->
             <button
               onclick="switchTab('green')"
-              class="hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-eco-50 border border-eco-200 text-eco-700 text-xs font-semibold hover:bg-eco-100 transition"
+              class="btn btn-sm btn-pill hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-eco-50 border border-eco-200 text-eco-700 text-xs font-semibold hover:bg-eco-100 transition"
             >
-              <span>🌱</span>
+              <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 4c-7 0-13 3-13 9a5 5 0 0 0 5 5c6 0 8-7 8-14Z"/><path d="M4 21c2-5 5-8 10-11"/></svg>
               <span id="header-points">0</span>
               <span>ĐX</span>
             </button>
@@ -193,16 +193,16 @@
             <!-- Cart Button -->
             <button
               onclick="toggleCart(true)"
-              class="relative p-2 rounded-xl bg-slate-50 hover:bg-slate-100 text-ink-900 transition"
+              class="btn btn-icon relative bg-slate-50 hover:bg-slate-100 text-ink-900 transition"
               title="Giỏ hàng"
               aria-label="Mở giỏ hàng"
             >
               <svg
                 aria-hidden="true"
-                class="w-5 h-5"
+                class="icon icon-md"
                 fill="none"
                 stroke="currentColor"
-                stroke-width="2"
+                stroke-width="1.75"
                 viewBox="0 0 24 24"
               >
                 <path
@@ -223,7 +223,7 @@
               <button
                 onclick="openAuthModal('login')"
                 aria-label="Đăng nhập"
-                class="whitespace-nowrap px-2 lg:px-3.5 py-2 rounded-xl text-xs lg:text-sm font-semibold text-ink-700 hover:bg-slate-100 transition"
+                class="btn btn-sm btn-tertiary whitespace-nowrap px-2 lg:px-3.5 py-2 text-xs lg:text-sm font-semibold text-ink-700 hover:bg-slate-100 transition"
               >
                 <span class="hidden sm:inline">Đăng nhập</span>
                 <span class="sm:hidden">Vào</span>
@@ -231,7 +231,7 @@
               <button
                 onclick="openAuthModal('register')"
                 aria-label="Tạo tài khoản"
-                class="whitespace-nowrap px-2 lg:px-3.5 py-2 rounded-xl text-xs lg:text-sm font-semibold bg-ink-900 text-white hover:bg-ink-700 transition shadow-sm"
+                class="btn btn-sm btn-primary whitespace-nowrap px-2 lg:px-3.5 py-2 text-xs lg:text-sm font-semibold bg-ink-900 text-white hover:bg-ink-700 transition"
               >
                 <span class="hidden sm:inline">Tạo tài khoản</span>
                 <span class="sm:hidden">Đăng ký</span>
@@ -241,11 +241,11 @@
             <div id="auth-user-area" class="hidden relative items-center gap-2">
               <button
                 onclick="toggleNotifications()"
-                class="relative p-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-ink-900 transition"
+                class="btn btn-icon relative bg-slate-50 hover:bg-slate-100 text-ink-900 transition"
                 title="Thông báo"
                 aria-label="Mở thông báo"
               >
-                <span class="text-lg">🔔</span>
+                <svg class="icon icon-md" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>
                 <span
                   id="notification-badge"
                   class="hidden absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-rose-600 text-white text-[11px] font-bold flex items-center justify-center"
@@ -278,7 +278,7 @@
               </div>
               <button
                 onclick="toggleUserDropdown()"
-                class="flex items-center gap-1 lg:gap-2 pl-1 lg:pl-2 pr-1 lg:pr-3 py-1.5 rounded-full bg-sand-100 border border-sand-200 hover:bg-sand-200/70 transition"
+                class="account-menu-trigger flex items-center gap-1 lg:gap-2 pl-1 lg:pl-2 pr-1 lg:pr-3 py-1.5 rounded-full bg-sand-100 border border-sand-200 hover:bg-sand-200/70 transition"
                 aria-label="Mở menu tài khoản"
               >
                 <div
@@ -298,10 +298,10 @@
                   >Admin</span
                 >
                 <svg
-                  class="hidden lg:block w-4 h-4 text-ink-500"
+                  class="icon icon-sm hidden lg:block w-4 h-4 text-ink-500"
                   fill="none"
                   stroke="currentColor"
-                  stroke-width="2"
+                  stroke-width="1.75"
                   viewBox="0 0 24 24"
                 >
                   <path
@@ -336,7 +336,8 @@
                   "
                   class="w-full text-left px-4 py-2 text-sm hover:bg-slate-50 flex items-center gap-2"
                 >
-                  👗 Tủ đồ số của tôi
+                  <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8 5a4 4 0 0 1 8 0"/><path d="M6 8h12l2 12H4L6 8Z"/><path d="M8 8l4 4 4-4"/></svg>
+                  Tủ đồ số của tôi
                 </button>
                 <button
                   onclick="
@@ -345,7 +346,8 @@
                   "
                   class="w-full text-left px-4 py-2 text-sm hover:bg-slate-50 flex items-center gap-2"
                 >
-                  🛍️ Đã mua
+                  <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 8h14l1 12H4L5 8Z"/><path d="M9 9V6a3 3 0 0 1 6 0v3"/></svg>
+                  Đã mua
                 </button>
                 <button
                   onclick="
@@ -354,7 +356,7 @@
                   "
                   class="w-full text-left px-4 py-2 text-sm hover:bg-slate-50 flex items-center justify-between gap-2"
                 >
-                  <span>📝 Khiếu nại của tôi</span>
+                  <span class="flex items-center gap-2"><svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z"/><path d="M14 3v6h6M8 13h8M8 17h6"/></svg>Khiếu nại của tôi</span>
                   <span id="complaint-open-count" class="hidden rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800"></span>
                 </button>
                 <button
@@ -364,7 +366,8 @@
                   "
                   class="w-full text-left px-4 py-2 text-sm hover:bg-slate-50 flex items-center gap-2"
                 >
-                  📦 Đơn bán
+                  <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 8 9 5 9-5M3 8v9l9 5 9-5V8M12 13v9"/></svg>
+                  Đơn bán
                 </button>
                 <button
                   onclick="
@@ -373,7 +376,8 @@
                   "
                   class="w-full text-left px-4 py-2 text-sm hover:bg-slate-50 flex items-center gap-2"
                 >
-                  🏅 Chứng nhận Sống Xanh
+                  <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="8" r="5"/><path d="m8.5 12-1 9 4.5-2 4.5 2-1-9"/></svg>
+                  Chứng nhận Sống Xanh
                 </button>
 
                 <div
@@ -398,7 +402,7 @@
                     "
                     class="w-full py-1.5 px-3 rounded-xl bg-ink-900 hover:bg-eco-700 text-white text-xs font-semibold transition flex items-center justify-center gap-1.5"
                   >
-                    <span>🔄</span>
+                    <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9a7 7 0 0 1 11.6-2L20 12M4 12l2.8 5a7 7 0 0 0 11.6-2"/></svg>
                     <span>Đồng bộ dữ liệu Backend</span>
                   </button>
                   <button
@@ -408,7 +412,7 @@
                     "
                     class="w-full py-1.5 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-ink-900 text-xs font-semibold transition flex items-center justify-center gap-1.5"
                   >
-                    <span>👥</span>
+                    <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
                     <span>Danh sách tài khoản</span>
                   </button>
                 </div>
@@ -416,7 +420,7 @@
                 <div class="border-t border-slate-100 mt-1 pt-1">
                   <button
                     onclick="logoutUser()"
-                    class="w-full text-left px-4 py-2 text-sm text-rose-600 hover:bg-rose-50 font-medium"
+                    class="btn btn-danger btn-sm w-full text-left px-4 py-2 text-sm font-medium"
                   >
                     Đăng xuất
                   </button>
@@ -486,19 +490,19 @@
 
     <div class="mobile-bottom-nav" role="navigation" aria-label="Điều hướng chính">
       <button onclick="switchTab('store')" data-tab="store" class="nav-tab" aria-label="Khám phá">
-        <span class="mobile-nav-icon" aria-hidden="true">⌕</span><span>Khám phá</span>
+        <span class="mobile-nav-icon" aria-hidden="true"><svg class="icon icon-md" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></span><span>Khám phá</span>
       </button>
       <button onclick="switchTab('sell')" data-tab="sell" class="nav-tab" aria-label="Đăng bán">
-        <span class="mobile-nav-icon" aria-hidden="true">＋</span><span>Đăng bán</span>
+        <span class="mobile-nav-icon" aria-hidden="true"><svg class="icon icon-md" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14"/></svg></span><span>Đăng bán</span>
       </button>
       <button onclick="switchTab('wardrobe')" data-tab="wardrobe" class="nav-tab" aria-label="Tủ đồ">
-        <span class="mobile-nav-icon" aria-hidden="true">♧</span><span>Tủ đồ</span>
+        <span class="mobile-nav-icon" aria-hidden="true"><svg class="icon icon-md" viewBox="0 0 24 24" fill="none"><path d="M8 5a4 4 0 0 1 8 0"/><path d="M6 8h12l2 12H4L6 8Z"/><path d="M8 8l4 4 4-4"/></svg></span><span>Tủ đồ</span>
       </button>
       <button onclick="switchTab('messages')" data-tab="messages" class="nav-tab" aria-label="Tin nhắn">
-        <span class="mobile-nav-icon relative" aria-hidden="true">✉<span class="message-unread-badge hidden absolute -top-1 -right-2 inline-flex min-w-4 h-4 items-center justify-center px-1 rounded-full bg-rose-600 text-white text-[11px] font-bold leading-4 text-center">0</span></span><span>Tin nhắn</span>
+        <span class="mobile-nav-icon relative" aria-hidden="true"><svg class="icon icon-md" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><span class="message-unread-badge hidden absolute -top-1 -right-2 inline-flex min-w-4 h-4 items-center justify-center px-1 rounded-full bg-rose-600 text-white text-[11px] font-bold leading-4 text-center">0</span></span><span>Tin nhắn</span>
       </button>
       <button onclick="switchTab('green')" data-tab="green" class="nav-tab" aria-label="Tài khoản và Điểm Xanh">
-        <span class="mobile-nav-icon" aria-hidden="true">🌱</span><span>Tài khoản</span>
+        <span class="mobile-nav-icon" aria-hidden="true"><svg class="icon icon-md" viewBox="0 0 24 24" fill="none"><path d="M20 4c-7 0-13 3-13 9a5 5 0 0 0 5 5c6 0 8-7 8-14Z"/><path d="M4 21c2-5 5-8 10-11"/></svg></span><span>Tài khoản</span>
       </button>
     </div>
 
@@ -522,7 +526,7 @@
           <section class="intro-hero" id="intro-home">
             <div class="intro-hero-copy" data-intro-reveal>
               <p class="intro-kicker">
-                <span aria-hidden="true">■</span>
+                <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 4c-7 0-13 3-13 9a5 5 0 0 0 5 5c6 0 8-7 8-14Z"/><path d="M4 21c2-5 5-8 10-11"/></svg>
                 NỀN TẢNG THỜI TRANG TUẦN HOÀN AI
               </p>
               <h1
@@ -544,17 +548,17 @@
               <div class="intro-actions">
                 <button
                   type="button"
-                  class="intro-button intro-button-primary"
+                  class="btn btn-lg btn-primary intro-button intro-button-primary"
                   onclick="switchTab('store')"
                 >
                   Khám phá bộ sưu tập
-                  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                     <path d="M5 12h14m-6-6 6 6-6 6" />
                   </svg>
                 </button>
                 <button
                   type="button"
-                  class="intro-button intro-button-secondary"
+                  class="btn btn-lg btn-secondary intro-button intro-button-secondary"
                   onclick="switchTab('sell')"
                 >
                   Đăng bán trong 30 giây
@@ -619,7 +623,7 @@
             aria-labelledby="intro-flow-title"
           >
             <div class="intro-section-heading" data-intro-reveal>
-              <p class="intro-kicker"><span aria-hidden="true">■</span> VÒNG TUẦN HOÀN</p>
+              <p class="intro-kicker"><svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 4c-7 0-13 3-13 9a5 5 0 0 0 5 5c6 0 8-7 8-14Z"/><path d="M4 21c2-5 5-8 10-11"/></svg> VÒNG TUẦN HOÀN</p>
               <h2 id="intro-flow-title" class="intro-title">
                 Một món đồ. Nhiều câu chuyện.
               </h2>
@@ -685,7 +689,7 @@
             aria-labelledby="intro-steps-title"
           >
             <div class="intro-section-heading" data-intro-reveal>
-              <p class="intro-kicker"><span aria-hidden="true">■</span> BẮT ĐẦU</p>
+              <p class="intro-kicker"><svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 4c-7 0-13 3-13 9a5 5 0 0 0 5 5c6 0 8-7 8-14Z"/><path d="M4 21c2-5 5-8 10-11"/></svg> BẮT ĐẦU</p>
               <h2 id="intro-steps-title" class="intro-title">
                 Ba bước, để tủ đồ của bạn sống tiếp
               </h2>
@@ -788,7 +792,7 @@
           <section class="intro-section intro-explainer-section">
             <div class="intro-explainer-grid">
               <article class="intro-explainer-card" data-intro-reveal>
-                <p class="intro-kicker"><span aria-hidden="true">■</span> VÒNG ĐỜI CỦA MỘT MÓN ĐỒ</p>
+                <p class="intro-kicker"><svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 4c-7 0-13 3-13 9a5 5 0 0 0 5 5c6 0 8-7 8-14Z"/><path d="M4 21c2-5 5-8 10-11"/></svg> VÒNG ĐỜI CỦA MỘT MÓN ĐỒ</p>
                 <h2 class="intro-title intro-title-small">Thời trang tuần hoàn là gì?</h2>
                 <p class="intro-section-copy">
                   Thay vì kết thúc sau một người mặc, quần áo được trao đổi,
@@ -813,7 +817,7 @@
               </article>
 
               <article class="intro-points-card" data-intro-reveal>
-                <p class="intro-kicker"><span aria-hidden="true">■</span> GIÁ TRỊ TỪ HÀNH ĐỘNG XANH</p>
+                <p class="intro-kicker"><svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 4c-7 0-13 3-13 9a5 5 0 0 0 5 5c6 0 8-7 8-14Z"/><path d="M4 21c2-5 5-8 10-11"/></svg> GIÁ TRỊ TỪ HÀNH ĐỘNG XANH</p>
                 <h2 class="intro-title intro-title-small">Điểm Xanh là gì?</h2>
                 <p class="intro-section-copy">
                   Điểm Xanh ghi nhận hoạt động tuần hoàn của bạn. Tích lũy
@@ -839,7 +843,7 @@
 
           <section class="intro-section intro-features-section" aria-labelledby="intro-features-title">
             <div class="intro-section-heading" data-intro-reveal>
-              <p class="intro-kicker"><span aria-hidden="true">■</span> TRẢI NGHIỆM RE:LOOP</p>
+              <p class="intro-kicker"><svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 4c-7 0-13 3-13 9a5 5 0 0 0 5 5c6 0 8-7 8-14Z"/><path d="M4 21c2-5 5-8 10-11"/></svg> TRẢI NGHIỆM RE:LOOP</p>
               <h2 id="intro-features-title" class="intro-title">Một nền tảng, nhiều cách mặc tiếp</h2>
             </div>
             <div class="intro-feature-layout" data-intro-reveal>
@@ -909,7 +913,7 @@
           </section>
 
           <section class="intro-marquee-section" aria-label="Các phong cách thời trang">
-            <p class="intro-kicker"><span aria-hidden="true">■</span> MẶC THEO CÁCH CỦA BẠN</p>
+            <p class="intro-kicker"><svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 4c-7 0-13 3-13 9a5 5 0 0 0 5 5c6 0 8-7 8-14Z"/><path d="M4 21c2-5 5-8 10-11"/></svg> MẶC THEO CÁCH CỦA BẠN</p>
             <div class="intro-marquee" aria-hidden="true">
               <div class="intro-marquee-track">
                 <span>Vintage</span><i></i><span>Streetwear</span><i></i><span>Công sở</span><i></i><span>Tối giản</span><i></i><span>Y2K</span><i></i><span>Local brand</span><i></i><span>Mùa đông</span><i></i><span>Dạ tiệc</span><i></i>
@@ -920,7 +924,7 @@
 
           <section id="intro-faq" class="intro-section intro-faq-section" aria-labelledby="intro-faq-title">
             <div class="intro-faq-heading" data-intro-reveal>
-              <p class="intro-kicker"><span aria-hidden="true">■</span> HỎI ĐÁP</p>
+              <p class="intro-kicker"><svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 4c-7 0-13 3-13 9a5 5 0 0 0 5 5c6 0 8-7 8-14Z"/><path d="M4 21c2-5 5-8 10-11"/></svg> HỎI ĐÁP</p>
               <h2 id="intro-faq-title" class="intro-title">Điều bạn muốn biết</h2>
               <p class="intro-section-copy">Thông tin ngắn gọn trước khi bạn bắt đầu.</p>
             </div>
@@ -961,7 +965,7 @@
           </section>
 
           <section class="intro-final-cta" data-intro-reveal>
-            <p class="intro-kicker"><span aria-hidden="true">■</span> BẮT ĐẦU VÒNG TIẾP THEO</p>
+            <p class="intro-kicker"><svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 4c-7 0-13 3-13 9a5 5 0 0 0 5 5c6 0 8-7 8-14Z"/><path d="M4 21c2-5 5-8 10-11"/></svg> BẮT ĐẦU VÒNG TIẾP THEO</p>
             <h2 class="intro-title">Sẵn sàng cho vòng đời thứ hai của tủ đồ?</h2>
             <p>Một món đồ tốt có thể làm nhiều người vui hơn một lần.</p>
             <div class="intro-actions intro-actions-center">
@@ -1002,12 +1006,13 @@
           </footer>
         </div>
         <button
-          class="intro-back-to-top"
+          class="btn btn-icon btn-tertiary intro-back-to-top"
           type="button"
           aria-label="Lên đầu trang"
+          title="Lên đầu trang"
           onclick="window.scrollIntroToTop?.()"
         >
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <svg class="icon icon-md" viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <path d="M12 19V5m-6 6 6-6 6 6" />
           </svg>
         </button>
@@ -1024,7 +1029,7 @@
             <div
               class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-eco-200 text-eco-700 text-xs font-semibold shadow-sm"
             >
-              <span>♻️ Nền tảng Thời trang Tuần hoàn AI</span>
+              <span class="inline-flex items-center gap-2"><svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 7h10l2 4-7 9-7-9 2-4Z"/><path d="m9 7 3 13 3-13M5 11h14"/></svg>Nền tảng Thời trang Tuần hoàn AI</span>
             </div>
             <h1 class="hero-title font-extrabold text-ink-900">
               Mặc đẹp có trách nhiệm,
@@ -1038,15 +1043,17 @@
             <div class="flex flex-wrap items-center gap-3 pt-2">
               <button
                 onclick="switchTab('sell')"
-                class="px-5 py-3 rounded-2xl bg-eco-600 hover:bg-eco-700 text-white text-sm font-semibold shadow-sm transition"
+                class="btn btn-lg btn-primary px-5 py-3 rounded-2xl bg-eco-600 hover:bg-eco-700 text-white text-sm font-semibold shadow-sm transition"
               >
-                ✨ Đăng bán & Định giá AI ngay
+                <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/><path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z"/></svg>
+                Đăng bán &amp; Định giá AI ngay
               </button>
               <button
                 onclick="switchTab('wardrobe')"
-                class="px-5 py-3 rounded-2xl bg-white hover:bg-sand-50 text-ink-900 border border-sand-200 text-sm font-semibold transition"
+                class="btn btn-lg btn-secondary px-5 py-3 rounded-2xl bg-white hover:bg-sand-50 text-ink-900 border border-sand-200 text-sm font-semibold transition"
               >
-                👗 Mở Tủ đồ & Phối đồ AI
+                <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8 5a4 4 0 0 1 8 0"/><path d="M6 8h12l2 12H4L6 8Z"/><path d="M8 8l4 4 4-4"/></svg>
+                Mở Tủ đồ &amp; Phối đồ AI
               </button>
             </div>
           </div>
@@ -1080,7 +1087,8 @@
               class="hero-stat-card bg-white/90 backdrop-blur p-4 rounded-2xl border border-sand-200 shadow-sm col-span-2"
             >
               <p class="text-sm font-semibold text-ink-900">
-                🌿 Ước tính tác động toàn sàn
+                <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 4c-7 0-13 3-13 9a5 5 0 0 0 5 5c6 0 8-7 8-14Z"/><path d="M4 21c2-5 5-8 10-11"/></svg>
+                Ước tính tác động toàn sàn
               </p>
               <p
                 id="hero-impact-summary"
@@ -1106,7 +1114,8 @@
           <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
             <div class="max-w-2xl">
               <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-eco-200 text-eco-700 text-xs font-semibold shadow-sm">
-                ✨ Gợi ý mua sắm cá nhân hóa
+                <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/><path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z"/></svg>
+                Gợi ý mua sắm cá nhân hóa
               </span>
               <h2 class="mt-3 text-xl sm:text-2xl font-extrabold text-ink-900">
                 Tìm món đồ hợp với bạn
@@ -1130,22 +1139,23 @@
           ></textarea>
 
           <div class="flex flex-wrap gap-2" aria-label="Gợi ý tìm kiếm nhanh">
-            <button type="button" data-ai-query="Đồ đi làm thanh lịch dưới 350k, size M" onclick="applyAiQuerySuggestion(this)" class="rounded-full border border-sand-200 bg-white px-3 py-2 text-xs font-medium text-ink-700 hover:border-eco-400 transition">
+            <button type="button" data-ai-query="Đồ đi làm thanh lịch dưới 350k, size M" onclick="applyAiQuerySuggestion(this)" class="btn btn-sm btn-pill border-sand-200 bg-white px-3 py-2 text-xs font-medium text-ink-700 hover:border-eco-400 transition">
               Đồ đi làm dưới 350k, size M
             </button>
-            <button type="button" data-ai-query="Váy hoặc áo chất liệu thoáng mát, độ mới từ 94%" onclick="applyAiQuerySuggestion(this)" class="rounded-full border border-sand-200 bg-white px-3 py-2 text-xs font-medium text-ink-700 hover:border-eco-400 transition">
+            <button type="button" data-ai-query="Váy hoặc áo chất liệu thoáng mát, độ mới từ 94%" onclick="applyAiQuerySuggestion(this)" class="btn btn-sm btn-pill border border-sand-200 bg-white px-3 py-2 text-xs font-medium text-ink-700 hover:border-eco-400 transition">
               Chất liệu thoáng mát, mới từ 94%
             </button>
-            <button type="button" data-ai-query="Đồ tuần hoàn vòng >= 2 để dạo phố cuối tuần" onclick="applyAiQuerySuggestion(this)" class="rounded-full border border-sand-200 bg-white px-3 py-2 text-xs font-medium text-ink-700 hover:border-eco-400 transition">
+            <button type="button" data-ai-query="Đồ tuần hoàn vòng >= 2 để dạo phố cuối tuần" onclick="applyAiQuerySuggestion(this)" class="btn btn-sm btn-pill border border-sand-200 bg-white px-3 py-2 text-xs font-medium text-ink-700 hover:border-eco-400 transition">
               Đồ vòng đời từ 2 để dạo phố
             </button>
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
-            <button id="ai-product-search-button" type="button" onclick="searchProductsWithAI()" class="rounded-xl bg-eco-600 px-5 py-3 text-sm font-semibold text-white shadow-sm hover:bg-eco-700 disabled:cursor-wait disabled:opacity-60 transition">
-              ✨ Tìm bằng AI
+            <button id="ai-product-search-button" type="button" onclick="searchProductsWithAI()" class="btn btn-primary rounded-xl bg-eco-600 px-5 py-3 text-sm font-semibold text-white shadow-sm hover:bg-eco-700 disabled:cursor-wait disabled:opacity-60 transition">
+              <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/><path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z"/></svg>
+              Tìm bằng AI
             </button>
-            <button type="button" onclick="clearAiRecommendations()" class="rounded-xl border border-sand-200 bg-white px-4 py-3 text-sm font-semibold text-ink-700 hover:bg-sand-50 transition">
+            <button type="button" onclick="clearAiRecommendations()" class="btn btn-secondary rounded-xl border border-sand-200 bg-white px-4 py-3 text-sm font-semibold text-ink-700 hover:bg-sand-50 transition">
               Xóa gợi ý
             </button>
           </div>
@@ -1214,7 +1224,7 @@
                 aria-expanded="false"
                 aria-label="Mở bộ lọc sản phẩm"
                 onclick="toggleProductFilters()"
-              >☷ Lọc</button>
+              ><svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 5h16M7 12h10m-7 7h4"/></svg>Lọc</button>
               <div class="mobile-filter-sheet-panel" role="dialog" aria-label="Bộ lọc sản phẩm">
             <button type="button" class="mobile-filter-close" onclick="toggleProductFilters(false)">
               Đóng bộ lọc
@@ -1363,7 +1373,7 @@
                 <div class="ai-scanner-bar"></div>
                 <span
                   class="px-3 py-1.5 rounded-full bg-ink-900/80 text-xs font-semibold tracking-wide"
-                  >🔍 AI đang quét thớ vải & định giá...</span
+                  ><svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>AI đang quét thớ vải & định giá...</span
                 >
               </div>
               <div id="sell-placeholder" class="space-y-3">
@@ -1596,14 +1606,14 @@
             </div>
 
             <div class="flex flex-wrap items-center justify-between gap-4 pt-2">
-              <span class="text-xs font-medium text-eco-700"
-                >🎁 Nhận ngay <strong>+120 Điểm Xanh</strong> khi đăng bán thành
+              <span class="inline-flex items-center gap-1.5 text-xs font-medium text-eco-700"
+                ><svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 12v9H4v-9M2 7h20v5H2zM12 7v14M12 7H7.5a2.5 2.5 0 1 1 2.5-2.5C10 6 12 7 12 7Zm0 0h4.5a2.5 2.5 0 1 0-2.5-2.5C14 6 12 7 12 7Z"/></svg>Nhận ngay <strong>+120 Điểm Xanh</strong> khi đăng bán thành
                 công</span
               >
               <button
                 id="sell-submit-button"
                 type="submit"
-                class="px-6 py-3 rounded-2xl bg-eco-600 hover:bg-eco-700 text-white text-sm font-semibold shadow-sm transition"
+                class="btn btn-lg btn-primary px-6 py-3 rounded-2xl bg-eco-600 hover:bg-eco-700 text-white text-sm font-semibold shadow-sm transition"
               >
                 Xác nhận đăng lên gian hàng
               </button>
@@ -1644,9 +1654,10 @@
             </div>
             <button
               onclick="generateAIOutfits(true)"
-              class="px-4 py-3 rounded-2xl bg-ink-900 hover:bg-ink-700 text-white text-xs font-semibold transition"
+              class="btn btn-md btn-primary px-4 py-3 rounded-2xl bg-ink-900 hover:bg-ink-700 text-white text-xs font-semibold transition"
             >
-              ✨ Làm mới gợi ý phối đồ AI
+              <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/><path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z"/></svg>
+              Làm mới gợi ý phối đồ AI
             </button>
           </div>
         </div>
@@ -1670,7 +1681,8 @@
               <span
                 class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-sand-200 text-xs font-semibold text-eco-700"
               >
-                🪄 AI Stylist • Phối đồ bền vững
+                <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/><path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z"/></svg>
+                AI Stylist • Phối đồ bền vững
               </span>
               <h3 class="text-2xl font-bold text-ink-900 mt-2">
                 Gợi ý phối đồ từ Tủ đồ của bạn + Sàn RE:LOOP
@@ -1766,8 +1778,8 @@
               <!-- Rendered by JS -->
             </div>
             <div class="flex shrink-0 items-center gap-1 self-end rounded-xl bg-slate-100 p-1 sm:self-auto" role="group" aria-label="Chế độ xem đơn hàng">
-              <button type="button" class="orders-view-button min-h-10 rounded-lg px-3 text-xs font-semibold" data-orders-view="grid" aria-pressed="true" onclick="setOrdersViewMode('grid')">▦ Dạng lưới</button>
-              <button type="button" class="orders-view-button min-h-10 rounded-lg px-3 text-xs font-semibold" data-orders-view="list" aria-pressed="false" onclick="setOrdersViewMode('list')">☷ Dạng danh sách</button>
+              <button type="button" class="orders-view-button btn btn-sm" data-orders-view="grid" aria-pressed="true" onclick="setOrdersViewMode('grid')"><svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>Dạng lưới</button>
+              <button type="button" class="orders-view-button btn btn-sm" data-orders-view="list" aria-pressed="false" onclick="setOrdersViewMode('list')"><svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12"/><path d="M4 6h.01M4 12h.01M4 18h.01"/></svg>Dạng danh sách</button>
             </div>
           </div>
           <p id="orders-refresh-error" class="hidden text-sm text-amber-800" role="status"></p>
@@ -1790,8 +1802,8 @@
             <h2 class="text-3xl font-bold text-ink-900 mt-1">Khiếu nại đơn hàng</h2>
             <p class="text-sm text-ink-600 mt-1">Theo dõi phản hồi người bán và kết quả phân xử từ RE:LOOP.</p>
           </div>
-          <button type="button" onclick="loadComplaints()" class="min-h-11 rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-ink-700 hover:bg-slate-50">
-            ↻ Làm mới
+          <button type="button" onclick="loadComplaints()" class="btn btn-secondary min-h-11 border border-slate-200 px-4 py-2 text-sm font-semibold text-ink-700 hover:bg-slate-50">
+            <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9a7 7 0 0 1 11.6-2L20 12M4 12l2.8 5a7 7 0 0 0 11.6-2"/></svg>Làm mới
           </button>
         </div>
         <div id="complaints-offline-message" class="hidden rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="status"></div>
@@ -1839,9 +1851,9 @@
           </div>
           <button
             onclick="loadConversations()"
-            class="shrink-0 px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold hover:bg-slate-50"
+            class="btn btn-secondary shrink-0 border border-slate-200 px-4 py-2 text-xs font-semibold hover:bg-slate-50"
           >
-            ↻ Làm mới
+            <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9a7 7 0 0 1 11.6-2L20 12M4 12l2.8 5a7 7 0 0 0 11.6-2"/></svg>Làm mới
           </button>
         </div>
         <div class="messages-columns grid grid-cols-1 md:grid-cols-[minmax(220px,0.8fr)_minmax(0,1.6fr)] gap-4">
@@ -1891,7 +1903,8 @@
                 onclick="openCertificateModal()"
                 class="px-4 py-2.5 rounded-xl bg-white text-eco-900 text-xs font-bold hover:bg-eco-50 transition"
               >
-                🏅 Xem Chứng nhận Sống Xanh
+                <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="8" r="5"/><path d="m8.5 12-1 9 4.5-2 4.5 2-1-9"/></svg>
+                Xem Chứng nhận Sống Xanh
               </button>
             </div>
           </div>
@@ -2063,9 +2076,9 @@
           <button
             type="button"
             onclick="loadAdminUsers()"
-            class="px-4 py-2.5 rounded-xl bg-ink-900 hover:bg-ink-700 text-white text-xs font-semibold transition"
+              class="btn btn-primary px-4 py-2.5 rounded-xl bg-ink-900 hover:bg-ink-700 text-white text-xs font-semibold transition"
           >
-            ↻ Làm mới
+              <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9a7 7 0 0 1 11.6-2L20 12M4 12l2.8 5a7 7 0 0 0 11.6-2"/></svg>Làm mới
           </button>
         </div>
 
@@ -2168,7 +2181,7 @@
           <div>
             <span
               class="px-2.5 py-1 rounded-full bg-eco-50 text-eco-700 text-xs font-semibold"
-              >♻️ Ký gửi lại 1 chạm</span
+              ><svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9a7 7 0 0 1 11.6-2L20 12M4 12l2.8 5a7 7 0 0 0 11.6-2"/></svg>Ký gửi lại 1 chạm</span
             >
             <h3 class="text-2xl font-bold text-ink-900 mt-1">
               Tái tuần hoàn sản phẩm đã mua
@@ -2176,10 +2189,11 @@
           </div>
           <button
             onclick="closeReconsignModal()"
-            class="p-2 rounded-xl hover:bg-slate-100 text-ink-500"
+            class="btn btn-icon btn-tertiary text-ink-500"
             aria-label="Đóng cửa sổ ký gửi lại"
+            title="Đóng cửa sổ ký gửi lại"
           >
-            ✕
+            <svg class="icon icon-md" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12"/></svg>
           </button>
         </div>
 
@@ -2189,7 +2203,7 @@
         >
           <div class="flex items-center justify-between">
             <span class="text-xs font-bold text-ink-900"
-              >🔒 Dữ liệu gốc đã được AI đồng bộ tự động (Không cần nhập
+              ><svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3"/></svg>Dữ liệu gốc đã được AI đồng bộ tự động (Không cần nhập
               lại)</span
             >
             <span
@@ -2233,7 +2247,7 @@
                 id="rc-preview-1"
                 class="hidden absolute inset-0 w-full h-full object-cover"
               />
-              <span class="text-2xl">📸</span>
+              <span class="grid h-12 w-12 place-items-center rounded-full bg-surface-muted text-eco-700"><svg class="icon icon-lg" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="3"/></svg></span>
               <span class="text-xs font-semibold text-ink-700 mt-1"
                 >Ảnh 1: Tổng thể hiện tại</span
               >
@@ -2246,7 +2260,7 @@
                 id="rc-preview-2"
                 class="hidden absolute inset-0 w-full h-full object-cover"
               />
-              <span class="text-2xl">🔍</span>
+              <span class="grid h-12 w-12 place-items-center rounded-full bg-surface-muted text-eco-700"><svg class="icon icon-lg" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></span>
               <span class="text-xs font-semibold text-ink-700 mt-1"
                 >Ảnh 2: Cận chất vải (Tùy chọn)</span
               >
@@ -2271,7 +2285,7 @@
             onclick="simulateReconsignPhoto()"
             class="text-xs font-semibold text-eco-700 hover:underline"
           >
-            ⚡ Dùng ảnh chụp kiểm định nhanh để AI tính giá ngay
+            <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m13 2-3 9h7L8 22l3-9H4l9-11Z"/></svg>Dùng ảnh chụp kiểm định nhanh để AI tính giá ngay
           </button>
         </div>
 
@@ -2291,7 +2305,7 @@
               <span id="rc-new-price" class="text-eco-700">195.000đ</span>
             </p>
             <p class="text-[11px] text-eco-800 mt-1">
-              ✓ Tự động gắn nhãn:
+              <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>Tự động gắn nhãn:
               <em
                 >"Sản phẩm chính hãng thuộc hệ tuần hoàn, đã được kiểm định từ
                 vòng trước"</em
@@ -2344,10 +2358,11 @@
           </div>
           <button
             onclick="closeAuthModal()"
-            class="p-2 rounded-xl hover:bg-slate-100 text-ink-500"
+            class="btn btn-icon btn-tertiary text-ink-500"
             aria-label="Đóng cửa sổ đăng nhập"
+            title="Đóng cửa sổ đăng nhập"
           >
-            ✕
+            <svg class="icon icon-md" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12"/></svg>
           </button>
         </div>
 
@@ -2502,7 +2517,7 @@
             <h2 id="complaint-modal-title" class="mt-2 text-xl font-bold text-ink-900">Tạo khiếu nại</h2>
             <p class="mt-1 text-sm text-ink-600">Mô tả đúng sự khác biệt và gửi ảnh làm bằng chứng.</p>
           </div>
-          <button type="button" onclick="closeComplaintModal()" class="min-h-11 min-w-11 rounded-xl text-ink-500 hover:bg-slate-100" aria-label="Đóng khiếu nại">✕</button>
+          <button type="button" onclick="closeComplaintModal()" class="btn btn-icon btn-tertiary text-ink-500" aria-label="Đóng khiếu nại" title="Đóng khiếu nại"><svg class="icon icon-md" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12"/></svg></button>
         </div>
         <div id="complaint-product-summary" class="my-4"></div>
         <form id="complaint-form" onsubmit="submitComplaint(event)" class="space-y-4">
@@ -2567,15 +2582,16 @@
           onclick="
             document.getElementById('certificate-modal').classList.add('hidden')
           "
-          class="absolute top-4 right-4 p-2 rounded-xl hover:bg-sand-200 text-ink-600"
+          class="btn btn-icon btn-tertiary absolute top-4 right-4 text-ink-600"
           aria-label="Đóng chứng nhận"
+          title="Đóng chứng nhận"
         >
-          ✕
+          <svg class="icon icon-md" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12"/></svg>
         </button>
         <div
           class="w-16 h-16 rounded-full bg-eco-600 text-white flex items-center justify-center mx-auto text-2xl shadow-md"
         >
-          🌿
+          <svg class="icon icon-lg" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 4c-7 0-13 3-13 9a5 5 0 0 0 5 5c6 0 8-7 8-14Z"/><path d="M4 21c2-5 5-8 10-11"/></svg>
         </div>
         <p class="text-xs uppercase tracking-[0.2em] text-eco-700 font-bold">
           Chứng Nhận Sống Xanh • RE:LOOP
@@ -2629,10 +2645,11 @@
           <button
             type="button"
             onclick="closeImpactMethodologyModal()"
-            class="shrink-0 rounded-xl p-2 text-ink-700 hover:bg-sand-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-eco-700"
+            class="btn btn-icon btn-tertiary shrink-0 text-ink-700"
             aria-label="Đóng cách tính tác động"
+            title="Đóng cách tính tác động"
           >
-            ✕
+            <svg class="icon icon-md" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12"/></svg>
           </button>
         </div>
         <div id="impact-methodology-content" class="mt-5 space-y-4" aria-live="polite">
@@ -2666,10 +2683,11 @@
           </div>
           <button
             onclick="toggleCart(false)"
-            class="p-2 rounded-xl hover:bg-slate-100"
+            class="btn btn-icon btn-tertiary"
             aria-label="Đóng giỏ hàng"
+            title="Đóng giỏ hàng"
           >
-            ✕
+            <svg class="icon icon-md" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12"/></svg>
           </button>
         </div>
 
@@ -2812,10 +2830,11 @@
           </div>
           <button
             onclick="toggleChat(false)"
-            class="min-w-11 min-h-11 rounded-xl text-slate-400 hover:text-white"
+            class="btn btn-icon btn-tertiary min-w-11 min-h-11 text-slate-400 hover:text-white"
             aria-label="Đóng trợ lý AI"
+            title="Đóng trợ lý AI"
           >
-            ✕
+            <svg class="icon icon-md" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12"/></svg>
           </button>
         </div>
 
@@ -2826,7 +2845,7 @@
           <div
             class="bg-white p-3 rounded-2xl rounded-tl-none border border-slate-200 text-ink-800 shadow-2xs leading-relaxed"
           >
-            Xin chào! Mình là Trợ lý AI của <strong>RE:LOOP</strong> 🌿. Bạn cần
+            Xin chào! Mình là Trợ lý AI của <strong>RE:LOOP</strong>. Bạn cần
             mình tư vấn size theo chiều cao/cân nặng, kiểm tra chất liệu hay quy
             trình kiểm định đồ tuần hoàn?
           </div>
@@ -2842,7 +2861,7 @@
             "
             class="shrink-0 px-2.5 py-1.5 rounded-xl bg-eco-50 hover:bg-eco-100 text-eco-800 text-[11px] font-medium transition"
           >
-            📏 1m65, 55kg mặc vừa không?
+            <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m15 4 5 5L8 21H3v-5L15 4Z"/><path d="m12 7 5 5M8 11l2 2m-5 1 2 2"/></svg>1m65, 55kg mặc vừa không?
           </button>
           <button
             onclick="
@@ -2852,7 +2871,7 @@
             "
             class="shrink-0 px-2.5 py-1.5 rounded-xl bg-sand-100 hover:bg-sand-200 text-ink-800 text-[11px] font-medium transition"
           >
-            🧵 Chất liệu & độ mới?
+            <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 4c5 0 5 16 10 16s5-16 10-16"/><path d="M4 20c5 0 5-16 10-16s5 16 10 16"/></svg>Chất liệu & độ mới?
           </button>
           <button
             onclick="
@@ -2862,7 +2881,7 @@
             "
             class="shrink-0 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-ink-800 text-[11px] font-medium transition"
           >
-            🛡️ Quy trình kiểm định?
+            <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/></svg>Quy trình kiểm định?
           </button>
           <button
             onclick="
@@ -2872,7 +2891,7 @@
             "
             class="shrink-0 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-ink-800 text-[11px] font-medium transition"
           >
-            🌱 Chính sách Điểm Xanh?
+            <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 4c-7 0-13 3-13 9a5 5 0 0 0 5 5c6 0 8-7 8-14Z"/><path d="M4 21c2-5 5-8 10-11"/></svg>Chính sách Điểm Xanh?
           </button>
         </div>
 
@@ -2898,10 +2917,11 @@
       <!-- Floating Trigger Button -->
       <button
         onclick="toggleChat()"
-        class="chat-trigger ml-auto flex items-center gap-2 px-4 py-3 rounded-full bg-ink-900 hover:bg-ink-800 text-white text-xs font-semibold shadow-xl transition"
+        class="chat-trigger btn btn-primary btn-md ml-auto"
         aria-label="Mở trợ lý AI"
+        title="Mở trợ lý AI"
       >
-        <span aria-hidden="true">💬</span>
+        <svg class="icon icon-md" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8A8.5 8.5 0 0 1 8.7 3.9a8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5Z"/></svg>
         <span class="chat-trigger-label">Hỏi Trợ lý AI</span>
       </button>
     </div>

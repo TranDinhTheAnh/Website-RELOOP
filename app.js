@@ -1,4 +1,37 @@
 
+      const UI_ICON_PATHS = Object.freeze({
+        alertTriangle: '<path d="m10.3 3.9-8.1 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.8-3.1l-8.1-14a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4m0 4h.01"/>',
+        arrowLeft: '<path d="M19 12H5m6 6-6-6 6-6"/>',
+        arrowRight: '<path d="M5 12h14m-6-6 6 6-6 6"/>',
+        award: '<circle cx="12" cy="8" r="5"/><path d="m8.5 12-1 9 4.5-2 4.5 2-1-9"/>',
+        check: '<path d="m5 12 4 4L19 6"/>',
+        close: '<path d="m18 6-12 12M6 6l12 12"/>',
+        fileText: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z"/><path d="M14 3v6h6M8 13h8M8 17h6"/>',
+        grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>',
+        leaf: '<path d="M20 4c-7 0-13 3-13 9a5 5 0 0 0 5 5c6 0 8-7 8-14Z"/><path d="M4 21c2-5 5-8 10-11"/>',
+        list: '<path d="M9 6h12M9 12h12M9 18h12"/><path d="M4 6h.01M4 12h.01M4 18h.01"/>',
+        mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+        message: '<path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8A8.5 8.5 0 0 1 8.7 3.9a8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5Z"/>',
+        package: '<path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 8 9 5 9-5M3 8v9l9 5 9-5V8M12 13v9"/>',
+        recycle: '<path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9a7 7 0 0 1 11.6-2L20 12M4 12l2.8 5a7 7 0 0 0 11.6-2"/>',
+        search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
+        shieldCheck: '<path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/>',
+        shoppingBag: '<path d="M5 8h14l1 12H4L5 8Z"/><path d="M9 9V6a3 3 0 0 1 6 0v3"/>',
+        shirt: '<path d="M8 5a4 4 0 0 1 8 0"/><path d="M6 8h12l2 12H4L6 8Z"/><path d="M8 8l4 4 4-4"/>',
+        sparkle: '<path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/><path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z"/>',
+        star: '<path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1-4.4-4.3 6.1-.9L12 3Z"/>',
+        ticket: '<path d="M2 9a3 3 0 0 0 0 6v4h20v-4a3 3 0 0 1 0-6V5H2v4Z"/><path d="M13 5v2m0 4v2m0 4v2"/>',
+      });
+
+      function renderUiIcon(name, size = 20, filled = false) {
+        const iconSizeClass = { 16: "icon-sm", 20: "icon-md", 24: "icon-lg" }[size];
+        const pathMarkup = UI_ICON_PATHS[name];
+        if (!iconSizeClass || !pathMarkup) {
+          throw new RangeError(`Unsupported UI icon: ${name} (${size}px)`);
+        }
+        return `<svg class="icon ${iconSizeClass}" viewBox="0 0 24 24" fill="${filled ? "currentColor" : "none"}" aria-hidden="true" focusable="false">${pathMarkup}</svg>`;
+      }
+
       const API_BASE =
         window.location.hostname === "localhost" ||
         window.location.hostname === "127.0.0.1"
@@ -708,8 +741,15 @@
             const button = document.createElement("button");
             button.type = "button";
             button.className =
-              "underline font-bold text-rose-800 hover:text-rose-950";
+              "btn btn-sm btn-tertiary underline font-bold text-rose-800 hover:text-rose-950";
             button.textContent = action.label;
+            if (action.icon) {
+              button.prepend(
+                document.createRange().createContextualFragment(
+                  renderUiIcon(action.icon, 16),
+                ),
+              );
+            }
             button.addEventListener("click", () => action.run());
             actionContainer.appendChild(button);
             box.appendChild(actionContainer);
@@ -925,7 +965,8 @@
                 showAuthError(
                   `Tài khoản với email "${rawEmail}" đã tồn tại trên máy chủ!`,
                   {
-                    label: "→ Chuyển sang Đăng nhập",
+                    label: "Chuyển sang Đăng nhập",
+                    icon: "arrowRight",
                     run: () => switchToLoginWithEmail(rawEmail),
                   },
                 );
@@ -979,7 +1020,8 @@
               showAuthError(
                 `Tài khoản "${rawEmail}" không tồn tại trong hệ thống!`,
                 {
-                  label: "→ Tạo tài khoản mới với email này",
+                  label: "Tạo tài khoản mới với email này",
+                  icon: "arrowRight",
                   run: () => switchToRegisterWithEmail(rawEmail),
                 },
               );
@@ -1441,9 +1483,9 @@
             : "4,2";
         const text =
             count < 3
-              ? `★ ${scoreText} · ${label}`
-              : `★ ${scoreText} · ${count} đánh giá${label ? ` · ${label}` : ""}`;
-        return `<button type="button" class="rv-link ${compact ? "text-[11px]" : "text-xs"} font-semibold text-eco-700 underline-offset-2 hover:underline" data-seller-id="${escapeHtml(sellerId)}" onclick="openSellerProfile(this.dataset.sellerId)" aria-label="Xem hồ sơ người bán: ${escapeHtml(text)}">${escapeHtml(text)}</button>`;
+              ? `${scoreText} sao · ${label}`
+              : `${scoreText} sao · ${count} đánh giá${label ? ` · ${label}` : ""}`;
+        return `<button type="button" class="rv-link ${compact ? "text-[11px]" : "text-xs"} font-semibold text-eco-700 underline-offset-2 hover:underline" data-seller-id="${escapeHtml(sellerId)}" onclick="openSellerProfile(this.dataset.sellerId)" aria-label="Xem hồ sơ người bán: ${escapeHtml(text)}">${renderUiIcon("star", 16, true)} ${escapeHtml(text)}</button>`;
       }
 
       function renderSellerProfile(profile) {
@@ -1496,14 +1538,14 @@
                 <h2 id="rv-title" class="mt-1 break-words text-xl font-extrabold">${escapeHtml(profile.name)}</h2>
                 <p class="mt-1 text-xs text-ink-500">Tham gia ${escapeHtml(formatOrderDate(profile.joined_at))}</p>
               </div>
-              <button type="button" class="min-h-11 min-w-11 rounded-xl bg-slate-100 text-xl" onclick="closeSellerReviewModal()" aria-label="Đóng hồ sơ người bán">×</button>
+              <button type="button" class="btn btn-icon btn-tertiary" onclick="closeSellerReviewModal()" aria-label="Đóng hồ sơ người bán" title="Đóng hồ sơ người bán">${renderUiIcon("close")}</button>
             </div>
             <section class="rv-card rv-profile-card mt-5 grid gap-5 p-4 sm:grid-cols-[10rem_minmax(0,1fr)] sm:items-center sm:p-5">
               <div class="flex items-center justify-center">
                 <div class="relative grid h-28 w-28 place-items-center">
                   <span class="rv-orbit" aria-hidden="true"></span>
                   <span class="grid h-20 w-20 place-items-center rounded-full bg-eco-100 text-3xl font-extrabold text-eco-800">${escapeHtml(initials)}</span>
-                  <span class="absolute -bottom-1 rounded-full bg-white px-3 py-1 text-xs font-extrabold text-eco-800 shadow">${scoreText} ★</span>
+                  <span class="absolute -bottom-1 rounded-full bg-white px-3 py-1 text-xs font-extrabold text-eco-800 shadow">${renderUiIcon("star", 16, true)} ${scoreText}</span>
                 </div>
               </div>
               <div class="min-w-0">
@@ -1520,7 +1562,7 @@
             <section class="rv-card mt-4 p-4">
               <div class="flex flex-wrap items-center justify-between gap-3"><div class="flex items-center gap-3"><div class="rv-score-ring" style="--rv-score:${scorePercent}%"><span class="rv-score-value text-xl font-extrabold text-eco-800">${scoreText}</span></div><div><p class="text-xs font-semibold text-ink-500">Điểm uy tín</p><p class="mt-1 text-xs text-ink-600">Trung bình trên 5 sao</p></div></div><p class="text-xs text-ink-500">${escapeHtml(profile.review_count || 0)} đánh giá ${profile.is_new_seller ? "· Người bán mới" : ""}</p></div>
               <div class="mt-4 space-y-3">${criterionMarkup}</div>
-              <div class="mt-4 grid grid-cols-5 gap-1 text-center text-[10px] text-ink-500">${[5, 4, 3, 2, 1].map((rating) => `<span>${rating}★<br>${escapeHtml(dist[String(rating)] || 0)}</span>`).join("")}</div>
+              <div class="mt-4 grid grid-cols-5 gap-1 text-center text-[10px] text-ink-500">${[5, 4, 3, 2, 1].map((rating) => `<span>${rating}${renderUiIcon("star", 16, true)}<br>${escapeHtml(dist[String(rating)] || 0)}</span>`).join("")}</div>
             </section>
             <section class="rv-card mt-4 p-4"><p class="text-xs font-bold uppercase tracking-wide text-eco-700">AI tóm tắt đánh giá</p><div class="mt-2">${aiSummary}</div></section>
             <section class="mt-5">
@@ -1553,7 +1595,7 @@
             const photosBlock = photos
               ? `<div class="mt-3 flex flex-wrap gap-2">${photos}</div>`
               : "";
-            return `<article class="rv-card p-4"><div class="flex flex-wrap items-start justify-between gap-2"><div><p class="font-bold text-sm">${escapeHtml(review.buyer_display_name)}</p><p class="mt-1 text-xs text-ink-500">${"★".repeat(Math.max(0, Math.min(5, Number(review.rating) || 0)))} · ${escapeHtml(formatOrderDate(review.created_at))}</p></div><button type="button" class="min-h-11 rounded-xl px-3 text-xs font-semibold text-rose-700 hover:bg-rose-50" onclick="toggleReviewReport(this)" aria-label="Báo cáo đánh giá của ${escapeHtml(review.buyer_display_name)}">Báo cáo</button></div><p class="mt-3 whitespace-pre-wrap break-words text-sm leading-6 text-ink-700">${escapeHtml(review.comment || "Người mua không để lại nhận xét.")}</p>${tags ? `<div class="mt-3 flex flex-wrap gap-2">${tags}</div>` : ""}${photosBlock}${reply}<div class="rv-report-box hidden mt-3 rounded-xl border border-rose-200 bg-rose-50/50 p-3"><label class="block text-xs font-semibold" for="rv-report-${escapeHtml(review.id)}">Lý do báo cáo</label><textarea id="rv-report-${escapeHtml(review.id)}" maxlength="300" class="mt-1 min-h-16 w-full rounded-lg border border-slate-200 p-2 text-sm" placeholder="Mô tả lý do (3–300 ký tự)"></textarea><button type="button" data-review-id="${escapeHtml(review.id)}" onclick="submitReviewReport(this)" class="mt-2 min-h-11 rounded-xl bg-rose-700 px-4 text-xs font-bold text-white">Gửi báo cáo</button></div>${replyForm}</article>`;
+            return `<article class="rv-card p-4"><div class="flex flex-wrap items-start justify-between gap-2"><div><p class="font-bold text-sm">${escapeHtml(review.buyer_display_name)}</p><p class="mt-1 text-xs text-ink-500">${Array.from({ length: Math.max(0, Math.min(5, Number(review.rating) || 0)) }, () => renderUiIcon("star", 16, true)).join("")} · ${escapeHtml(formatOrderDate(review.created_at))}</p></div><button type="button" class="min-h-11 rounded-xl px-3 text-xs font-semibold text-rose-700 hover:bg-rose-50" onclick="toggleReviewReport(this)" aria-label="Báo cáo đánh giá của ${escapeHtml(review.buyer_display_name)}">Báo cáo</button></div><p class="mt-3 whitespace-pre-wrap break-words text-sm leading-6 text-ink-700">${escapeHtml(review.comment || "Người mua không để lại nhận xét.")}</p>${tags ? `<div class="mt-3 flex flex-wrap gap-2">${tags}</div>` : ""}${photosBlock}${reply}<div class="rv-report-box hidden mt-3 rounded-xl border border-rose-200 bg-rose-50/50 p-3"><label class="block text-xs font-semibold" for="rv-report-${escapeHtml(review.id)}">Lý do báo cáo</label><textarea id="rv-report-${escapeHtml(review.id)}" maxlength="300" class="mt-1 min-h-16 w-full rounded-lg border border-slate-200 p-2 text-sm" placeholder="Mô tả lý do (3–300 ký tự)"></textarea><button type="button" data-review-id="${escapeHtml(review.id)}" onclick="submitReviewReport(this)" class="mt-2 min-h-11 rounded-xl bg-rose-700 px-4 text-xs font-bold text-white">Gửi báo cáo</button></div>${replyForm}</article>`;
         }).join("");
       }
 
@@ -1566,7 +1608,7 @@
         state.reviewListCursor = null;
         state.reviewListItems = [];
         state.reviewListLoading = true;
-        content.innerHTML = `<div class="flex items-center justify-between gap-3"><h2 id="rv-title" class="text-xl font-extrabold">Đang tải hồ sơ người bán…</h2><button type="button" class="min-h-11 min-w-11 rounded-xl bg-slate-100 text-xl" onclick="closeSellerReviewModal()" aria-label="Đóng hồ sơ">×</button></div><div class="rv-card mt-4 h-40 animate-pulse bg-slate-100" role="status" aria-label="Đang tải hồ sơ người bán"></div><p data-rv-status class="mt-3 text-sm text-ink-500" role="status"></p>`;
+        content.innerHTML = `<div class="flex items-center justify-between gap-3"><h2 id="rv-title" class="text-xl font-extrabold">Đang tải hồ sơ người bán…</h2><button type="button" class="btn btn-icon btn-tertiary" onclick="closeSellerReviewModal()" aria-label="Đóng hồ sơ" title="Đóng hồ sơ">${renderUiIcon("close")}</button></div><div class="rv-card mt-4 h-40 animate-pulse bg-slate-100" role="status" aria-label="Đang tải hồ sơ người bán"></div><p data-rv-status class="mt-3 text-sm text-ink-500" role="status"></p>`;
         modal.classList.remove("hidden");
         try {
             const profile = await reviewGetWithRetry(
@@ -1582,7 +1624,7 @@
               : error.isNetworkError
                 ? "Máy chủ chưa phản hồi. Vui lòng thử lại."
                 : error.message || "Không thể tải hồ sơ người bán.";
-            content.innerHTML = `<div class="flex items-center justify-between gap-3"><h2 id="rv-title" class="text-xl font-extrabold">Hồ sơ người bán</h2><button type="button" class="min-h-11 min-w-11 rounded-xl bg-slate-100 text-xl" onclick="closeSellerReviewModal()" aria-label="Đóng hồ sơ">×</button></div><div class="rv-card mt-4 p-5 text-sm text-rose-700" role="alert">${escapeHtml(errorMessage)}<button type="button" class="ml-2 min-h-11 underline" data-seller-id="${escapeHtml(sellerId)}" onclick="openSellerProfile(this.dataset.sellerId)">Thử lại</button></div><div data-rv-status></div>`;
+            content.innerHTML = `<div class="flex items-center justify-between gap-3"><h2 id="rv-title" class="text-xl font-extrabold">Hồ sơ người bán</h2><button type="button" class="btn btn-icon btn-tertiary" onclick="closeSellerReviewModal()" aria-label="Đóng hồ sơ" title="Đóng hồ sơ">${renderUiIcon("close")}</button></div><div class="rv-card mt-4 p-5 text-sm text-rose-700" role="alert">${escapeHtml(errorMessage)}<button type="button" class="ml-2 min-h-11 underline" data-seller-id="${escapeHtml(sellerId)}" onclick="openSellerProfile(this.dataset.sellerId)">Thử lại</button></div><div data-rv-status></div>`;
         } finally {
             state.reviewListLoading = false;
             const moreButton = reviewModalContent()?.querySelector(
@@ -1672,18 +1714,17 @@
         const draft = state.reviewDraft;
         const content = reviewModalContent();
         if (!draft || !content) return;
-        const face = ["😶", "😞", "😕", "🙂", "😊", "🤩"][draft.rating] || "😶";
         const tags = draft.allowedTags.map((tag) => `<button type="button" aria-pressed="${draft.tags.includes(tag)}" onclick="toggleReviewTag(this.dataset.reviewTag)" data-review-tag="${escapeHtml(tag)}" class="min-h-11 rounded-full border px-3 text-xs font-semibold ${draft.tags.includes(tag) ? "border-eco-700 bg-eco-50 text-eco-800" : "border-slate-200 bg-white text-ink-700"}">${escapeHtml(tag)}</button>`).join("");
         const criteria = Object.entries(reviewCriterionLabels).map(([key, label]) => `<div class="rv-row flex flex-wrap items-center justify-between gap-2"><span class="min-w-28 text-sm font-semibold">${label}</span><div class="flex gap-1" role="radiogroup" aria-label="${label}">${[1,2,3,4,5].map((value) => `<button type="button" role="radio" aria-checked="${draft.criteria[key] === value}" aria-label="${value} trên 5" data-criterion="${key}" data-value="${value}" onclick="selectReviewCriterion('${key}',${value})" onkeydown="reviewRadioKeydown(event,this)" class="rv-criterion-dot grid place-items-center rounded-full border border-slate-200 text-xs font-bold">${value}</button>`).join("")}</div></div>`).join("");
-        const previews = draft.photos.map((photo, index) => `<div class="relative"><img src="${escapeHtml(photo.previewUrl)}" alt="Ảnh đánh giá ${index + 1}" width="88" height="88" class="h-[5.5rem] w-[5.5rem] rounded-xl object-cover"><button type="button" onclick="removeReviewPhoto(${index})" class="absolute -right-2 -top-2 min-h-11 min-w-11 rounded-full bg-ink-900 text-white" aria-label="Xóa ảnh ${index + 1}">×</button></div>`).join("");
+        const previews = draft.photos.map((photo, index) => `<div class="relative"><img src="${escapeHtml(photo.previewUrl)}" alt="Ảnh đánh giá ${index + 1}" width="88" height="88" class="h-[5.5rem] w-[5.5rem] rounded-xl object-cover"><button type="button" onclick="removeReviewPhoto(${index})" class="btn btn-icon btn-danger absolute -right-2 -top-2" aria-label="Xóa ảnh ${index + 1}" title="Xóa ảnh ${index + 1}">${renderUiIcon("close")}</button></div>`).join("");
         const commentLength = String(draft.comment || "").length;
         const points = Math.min(
             Number(draft.pointsRemaining) || 0,
             10 + (draft.photos.length ? 10 : 0) + (commentLength > 20 ? 10 : 0),
         );
         content.innerHTML = `
-            <div class="flex items-start justify-between gap-3"><div class="min-w-0"><p class="text-xs font-bold uppercase tracking-[.16em] text-eco-700">Trải nghiệm mua hàng</p><h2 id="rv-title" class="mt-1 break-words text-xl font-extrabold">Đánh giá người bán</h2><p class="mt-1 break-words text-sm text-ink-600">${escapeHtml(draft.productTitle)} · Còn ${escapeHtml(draft.remainingDays)} ngày</p></div><button type="button" class="min-h-11 min-w-11 rounded-xl bg-slate-100 text-xl" onclick="closeSellerReviewModal()" aria-label="Đóng biểu mẫu đánh giá">×</button></div>
-            <div class="rv-card mt-4 p-4 text-center"><div class="text-4xl" aria-live="polite">${face}</div><p class="mt-1 text-sm font-semibold">Bạn đánh giá trải nghiệm này thế nào?</p><div class="mt-2 flex justify-center gap-1" role="radiogroup" aria-label="Điểm đánh giá">${[1,2,3,4,5].map((value) => `<button type="button" role="radio" aria-checked="${draft.rating === value}" aria-label="${value} sao" data-value="${value}" onclick="selectReviewRating(${value})" onkeydown="reviewRadioKeydown(event,this)" class="rv-rating-button rounded-xl border border-slate-200 text-2xl ${draft.rating >= value ? "text-amber-500" : "text-slate-300"}">★</button>`).join("")}</div></div>
+            <div class="flex items-start justify-between gap-3"><div class="min-w-0"><p class="text-xs font-bold uppercase tracking-[.16em] text-eco-700">Trải nghiệm mua hàng</p><h2 id="rv-title" class="mt-1 break-words text-xl font-extrabold">Đánh giá người bán</h2><p class="mt-1 break-words text-sm text-ink-600">${escapeHtml(draft.productTitle)} · Còn ${escapeHtml(draft.remainingDays)} ngày</p></div><button type="button" class="btn btn-icon btn-tertiary" onclick="closeSellerReviewModal()" aria-label="Đóng biểu mẫu đánh giá" title="Đóng biểu mẫu đánh giá">${renderUiIcon("close")}</button></div>
+            <div class="rv-card mt-4 p-4 text-center"><div class="flex justify-center gap-1 text-amber-500" aria-live="polite" aria-label="${draft.rating ? `${draft.rating} trên 5 sao` : "Chưa chọn số sao"}">${[1,2,3,4,5].map((value) => renderUiIcon("star", 24, draft.rating >= value)).join("")}</div><p class="mt-1 text-sm font-semibold">Bạn đánh giá trải nghiệm này thế nào?</p><div class="mt-2 flex justify-center gap-1" role="radiogroup" aria-label="Điểm đánh giá">${[1,2,3,4,5].map((value) => `<button type="button" role="radio" aria-checked="${draft.rating === value}" aria-label="${value} sao" title="${value} sao" data-value="${value}" onclick="selectReviewRating(${value})" onkeydown="reviewRadioKeydown(event,this)" class="rv-rating-button rounded-xl border border-slate-200 ${draft.rating >= value ? "text-amber-500" : "text-slate-300"}">${renderUiIcon("star", 20, draft.rating >= value)}</button>`).join("")}</div></div>
             <section class="rv-card mt-3 space-y-3 p-4"><h3 class="text-sm font-bold">Tiêu chí đánh giá <span class="text-xs font-normal text-ink-500">(không bắt buộc)</span></h3>${criteria}</section>
             <section class="rv-card mt-3 p-4"><h3 class="text-sm font-bold">Thẻ nhanh</h3><div class="mt-3 flex flex-wrap gap-2">${tags || `<p class="text-xs text-ink-500">Đang tải thẻ đánh giá…</p>`}</div></section>
             <label class="mt-3 block text-sm font-bold" for="rv-comment">Nhận xét<textarea id="rv-comment" maxlength="1000" oninput="updateReviewRewardPreview()" class="mt-2 min-h-28 w-full rounded-xl border border-slate-200 bg-white p-3 text-sm font-normal" placeholder="Chia sẻ trải nghiệm thực tế của bạn (tối đa 1.000 ký tự)">${escapeHtml(draft.comment || "")}</textarea><span class="mt-1 block text-right text-xs font-normal text-ink-500"><span id="rv-comment-count">${commentLength}</span>/1000</span></label>
@@ -1829,7 +1870,7 @@
             draft.photos.forEach((photo) => URL.revokeObjectURL(photo.previewUrl));
             state.reviewDraft = null;
             state.reviewSubmitting = false;
-            reviewModalContent().innerHTML = `<div class="relative overflow-hidden py-8 text-center"><div class="rv-success-check mx-auto grid h-20 w-20 place-items-center rounded-full bg-eco-100 text-4xl text-eco-800" aria-label="Đánh giá đã gửi thành công">✓</div><h2 id="rv-title" class="mt-4 text-2xl font-extrabold">Cảm ơn bạn đã chia sẻ!</h2><p class="mt-2 text-sm text-ink-600">Bạn nhận được <strong class="text-eco-800">+${escapeHtml(result.reward_points || 0)} Điểm Xanh</strong>.</p><div class="mt-6 flex justify-center gap-2" aria-hidden="true">${Array.from({ length: 8 }, (_, index) => `<span class="rv-firework" style="--rv-x:${Math.cos(index * Math.PI / 4) * 44}px;--rv-y:${Math.sin(index * Math.PI / 4) * 44}px"></span>`).join("")}</div><button type="button" class="mt-8 min-h-11 rounded-xl bg-eco-700 px-5 text-sm font-bold text-white" onclick="closeSellerReviewModal()">Hoàn tất</button></div>`;
+            reviewModalContent().innerHTML = `<div class="relative overflow-hidden py-8 text-center"><div class="rv-success-check mx-auto grid h-20 w-20 place-items-center rounded-full bg-eco-100 text-eco-800" aria-label="Đánh giá đã gửi thành công">${renderUiIcon("check", 24)}</div><h2 id="rv-title" class="mt-4 text-2xl font-extrabold">Cảm ơn bạn đã chia sẻ!</h2><p class="mt-2 text-sm text-ink-600">Bạn nhận được <strong class="text-eco-800">+${escapeHtml(result.reward_points || 0)} Điểm Xanh</strong>.</p><div class="mt-6 flex justify-center gap-2" aria-hidden="true">${Array.from({ length: 8 }, (_, index) => `<span class="rv-firework" style="--rv-x:${Math.cos(index * Math.PI / 4) * 44}px;--rv-y:${Math.sin(index * Math.PI / 4) * 44}px"></span>`).join("")}</div><button type="button" class="btn btn-primary mt-8 min-h-11 px-5" onclick="closeSellerReviewModal()">Hoàn tất</button></div>`;
             await loadEligibleReviews();
             await loadMyOrders(true);
             showToast(`Đã gửi đánh giá và nhận +${result.reward_points || 0} ĐX.`, "success");
@@ -1968,7 +2009,7 @@
             return `
           <button type="button" data-notification-id="${escapeHtml(notification.id)}" onclick="openNotification(this.dataset.notificationId)" class="min-h-11 w-full text-left p-3 rounded-xl hover:bg-slate-50 ${notification.is_read ? "" : "bg-eco-50/70"}">
             <div class="flex items-start gap-2">
-              <span class="text-base">${isComplaintNotification ? "📝" : isMessageNotification ? "✉️" : isReviewNotification ? "⭐" : "🛍️"}</span>
+              <span class="text-base">${isComplaintNotification ? renderUiIcon("fileText", 20) : isMessageNotification ? renderUiIcon("mail", 20) : isReviewNotification ? renderUiIcon("star", 20, true) : renderUiIcon("shoppingBag", 20)}</span>
               <div class="min-w-0 flex-1">
                 <p class="text-xs font-bold text-ink-900">${escapeHtml(notification.title)}</p>
                 <p class="mt-1 text-[11px] text-ink-600">${escapeHtml(notification.message)}</p>
@@ -2616,7 +2657,7 @@
             "min-h-[360px] bg-white rounded-2xl border border-slate-200 flex flex-col overflow-hidden";
           thread.innerHTML = `
             <div class="conversation-thread-header px-4 py-3 border-b border-slate-100">
-              <button type="button" onclick="showConversationList()" class="min-w-11 min-h-11 shrink-0 rounded-xl border border-slate-200 px-2 text-sm font-semibold text-ink-700 md:hidden" aria-label="Quay lại danh sách hội thoại">← Quay lại</button>
+              <button type="button" onclick="showConversationList()" class="btn btn-secondary btn-sm min-w-11 shrink-0 md:hidden" aria-label="Quay lại danh sách hội thoại">${renderUiIcon("arrowLeft", 16)}<span>Quay lại</span></button>
               <div class="min-w-0">
                 <p class="text-sm font-bold text-ink-900 truncate">${escapeHtml(conversation.other_user_name)}</p>
                 ${sellerProfileAction}
@@ -2987,7 +3028,7 @@
                   (p.cycle || 1) >= 2
                     ? `
                   <span class="px-2.5 py-1 rounded-full bg-eco-600 text-white text-[10px] font-semibold shadow-xs">
-                    ♻️ Vòng đời #${escapeHtml(p.cycle)} • Đã kiểm định
+                    ${renderUiIcon("recycle", 16)} Vòng đời #${escapeHtml(p.cycle)} • Đã kiểm định
                   </span>
                 `
                     : ""
@@ -3020,7 +3061,7 @@
                 (p.cycle || 1) >= 2
                   ? `
                 <p class="text-[11px] text-eco-700 bg-eco-50 px-2.5 py-1 rounded-lg font-medium">
-                  ✓ Sản phẩm chính hãng thuộc hệ tuần hoàn, đã được kiểm định từ vòng trước
+                  ${renderUiIcon("shieldCheck", 16)} Sản phẩm chính hãng thuộc hệ tuần hoàn, đã được kiểm định từ vòng trước
                 </p>
               `
                   : ""
@@ -3680,14 +3721,14 @@
                 <span class="text-xs font-semibold text-eco-700">${escapeHtml(p.category)} • Vòng đời #${escapeHtml(p.cycle || 1)}</span>
                 <h3 class="text-2xl font-bold text-ink-900 mt-1">${escapeHtml(p.name)}</h3>
               </div>
-              <button onclick="document.getElementById('product-modal').classList.add('hidden')" class="p-2 rounded-xl hover:bg-slate-100" aria-label="Đóng chi tiết sản phẩm">✕</button>
+              <button onclick="document.getElementById('product-modal').classList.add('hidden')" class="btn btn-icon btn-tertiary" aria-label="Đóng chi tiết sản phẩm" title="Đóng chi tiết sản phẩm">${renderUiIcon("close")}</button>
             </div>
 
             ${
               (p.cycle || 1) >= 2
                 ? `
               <div class="p-3 rounded-2xl bg-eco-50 border border-eco-200 text-xs text-eco-800 font-semibold">
-                🛡️ Sản phẩm chính hãng thuộc hệ tuần hoàn, đã được kiểm định từ vòng trước
+                ${renderUiIcon("shieldCheck", 16)} Sản phẩm chính hãng thuộc hệ tuần hoàn, đã được kiểm định từ vòng trước
               </div>
             `
                 : ""
@@ -3749,14 +3790,14 @@
               ${
                 p.seller_id && p.seller_name && p.seller_id !== state.user?.id
                   ? `
-                <button data-product-id="${productId}" onclick="openSellerConversation(this.dataset.productId)" class="px-4 py-3 rounded-2xl bg-white border border-eco-600 text-eco-700 hover:bg-eco-50 text-sm font-semibold">
-                  💬 Nhắn tin người bán
+                <button data-product-id="${productId}" onclick="openSellerConversation(this.dataset.productId)" class="btn btn-secondary px-4 py-3 bg-white border border-eco-600 text-eco-700 hover:bg-eco-50 text-sm font-semibold">
+                  ${renderUiIcon("message", 16)} Nhắn tin người bán
                 </button>
               `
                   : ""
               }
-              <button data-product-id="${productId}" onclick="askAboutProduct(this.dataset.productId)" class="px-4 py-3 rounded-2xl bg-ink-900 text-white text-xs font-semibold">
-                💬 Hỏi AI về món này
+              <button data-product-id="${productId}" onclick="askAboutProduct(this.dataset.productId)" class="btn btn-primary px-4 py-3 text-xs">
+                ${renderUiIcon("message", 16)} Hỏi AI về món này
               </button>
             </div>
           </div>
@@ -3954,7 +3995,7 @@
               price: data.suggested_price,
               note: data.ai_note,
             },
-            "✓ AI đã phân tích ảnh — vui lòng kiểm tra lại thông tin",
+            "AI đã phân tích ảnh — vui lòng kiểm tra lại thông tin",
           );
         } catch (err) {
           document
@@ -4310,10 +4351,10 @@
             </div>
             <div class="px-4 pb-4 grid grid-cols-2 gap-2">
               <button data-wardrobe-id="${escapeHtml(w.id)}" onclick="generateAIOutfits(true, this.dataset.wardrobeId)" class="py-2 px-2 rounded-xl bg-sand-100 hover:bg-sand-200 text-ink-900 text-[11px] font-semibold transition">
-                🪄 Phối đồ món này
+                ${renderUiIcon("sparkle", 16)} Phối đồ món này
               </button>
               <button data-wardrobe-id="${escapeHtml(w.id)}" onclick="openReconsignModal(this.dataset.wardrobeId)" class="py-2 px-2 rounded-xl bg-eco-600 hover:bg-eco-700 text-white text-[11px] font-semibold transition">
-                ♻️ Ký gửi lại
+                ${renderUiIcon("recycle", 16)} Ký gửi lại
               </button>
             </div>
           </div>
@@ -4594,7 +4635,7 @@
           .map((item) => {
             const entry = eligibleReviewFor(order, item);
             if (!entry) return "";
-            return `<button type="button" class="min-h-11 w-full rounded-xl border border-eco-300 bg-eco-50 px-3 py-2 text-left text-xs font-bold text-eco-800" data-order-id="${escapeHtml(order.order_id)}" data-product-id="${escapeHtml(item.product_id)}" onclick="openEligibleReviewFromButton(this)"><span>★ Đánh giá ${escapeHtml(item.title || "sản phẩm")}</span><span class="ml-1 font-normal">· còn ${escapeHtml(entry.remaining_days)} ngày</span></button>`;
+            return `<button type="button" class="btn btn-secondary min-h-11 w-full border border-eco-300 bg-eco-50 px-3 py-2 text-left text-xs font-bold text-eco-800" data-order-id="${escapeHtml(order.order_id)}" data-product-id="${escapeHtml(item.product_id)}" onclick="openEligibleReviewFromButton(this)"><span class="flex items-center gap-1">${renderUiIcon("star", 16, true)}Đánh giá ${escapeHtml(item.title || "sản phẩm")}</span><span class="ml-1 font-normal">· còn ${escapeHtml(entry.remaining_days)} ngày</span></button>`;
           })
           .join("");
       }
@@ -4628,10 +4669,10 @@
           : "";
 
         if (viewMode === "list") {
-          return `<div class="grid gap-2"><button type="button" data-order-open="${orderId}" onclick="openOrderDetails(this.dataset.orderOpen)" class="orders-order-card flex w-full flex-row items-center gap-4 rounded-2xl p-3 text-left sm:p-4"><img src="${image}" alt="${title}" loading="lazy" decoding="async" onerror="handleImageFallback(this)" class="h-24 w-24 shrink-0 rounded-xl bg-sand-50 object-cover"><span class="min-w-0 flex-1"><span class="block text-xs text-ink-500">#${orderId} · ${escapeHtml(formatOrderDate(order.created_at))}</span><span class="mt-1 block line-clamp-2 font-bold text-ink-900">${title}</span><span class="mt-1 block truncate text-xs text-ink-500">${seller}</span></span><span class="flex shrink-0 flex-col items-end gap-2"><span data-order-list-status class="inline-flex rounded-full px-2.5 py-1 text-[11px] font-bold ${statusClass}">${status}</span><span data-order-list-total class="text-sm font-extrabold text-ink-900">${formatVND(order.total_vnd || 0)}</span><span aria-hidden="true" class="text-eco-700">→</span></span></button>${reviewActions}${sellerProfileAction}</div>`;
+          return `<div class="grid gap-2"><button type="button" data-order-open="${orderId}" onclick="openOrderDetails(this.dataset.orderOpen)" class="orders-order-card flex w-full flex-row items-center gap-4 rounded-2xl p-3 text-left sm:p-4"><img src="${image}" alt="${title}" loading="lazy" decoding="async" onerror="handleImageFallback(this)" class="h-24 w-24 shrink-0 rounded-xl bg-sand-50 object-cover"><span class="min-w-0 flex-1"><span class="block text-xs text-ink-500">#${orderId} · ${escapeHtml(formatOrderDate(order.created_at))}</span><span class="mt-1 block line-clamp-2 font-bold text-ink-900">${title}</span><span class="mt-1 block truncate text-xs text-ink-500">${seller}</span></span><span class="flex shrink-0 flex-col items-end gap-2"><span data-order-list-status class="inline-flex rounded-full px-2.5 py-1 text-[11px] font-bold ${statusClass}">${status}</span><span data-order-list-total class="text-sm font-extrabold text-ink-900">${formatVND(order.total_vnd || 0)}</span>${renderUiIcon("arrowRight", 20)}</span></button>${reviewActions}${sellerProfileAction}</div>`;
         }
 
-        return `<div class="grid gap-2"><button type="button" data-order-open="${orderId}" onclick="openOrderDetails(this.dataset.orderOpen)" class="orders-order-card group w-full overflow-hidden rounded-2xl text-left"><span class="relative block aspect-[4/5] overflow-hidden rounded-t-2xl bg-sand-50"><img src="${image}" alt="${title}" loading="lazy" decoding="async" class="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"><span data-order-list-status class="absolute left-3 top-3 inline-flex max-w-[65%] rounded-full px-2.5 py-1.5 text-[11px] font-bold ${statusClass}">${status}</span><span class="absolute right-3 top-3 rounded-full bg-slate-950/70 px-2.5 py-1.5 text-[11px] font-semibold text-white">${condition}</span>${moreItems}</span><span class="block p-4"><span class="flex items-center justify-between gap-3 text-xs text-ink-500"><span class="truncate font-semibold text-ink-700">#${orderId}</span><span class="shrink-0">${escapeHtml(formatOrderDate(order.created_at))}</span></span><span class="mt-2 block line-clamp-2 min-h-10 font-bold text-ink-900">${title}</span><span class="mt-1 block truncate text-xs text-ink-500">${seller}</span><span class="mt-4 flex items-center justify-between gap-3 border-t border-slate-100 pt-3"><span data-order-list-total class="text-sm font-extrabold text-ink-900">${formatVND(order.total_vnd || 0)}</span><span data-order-list-points class="rounded-full bg-eco-50 px-2.5 py-1 text-[11px] font-bold text-eco-800">+${Math.max(0, Number(order.points_earned) || 0)} ĐX</span><span class="shrink-0 text-xs font-bold text-eco-700">Chi tiết →</span></span></span></button>${reviewActions}${sellerProfileAction}</div>`;
+        return `<div class="grid gap-2"><button type="button" data-order-open="${orderId}" onclick="openOrderDetails(this.dataset.orderOpen)" class="orders-order-card group w-full overflow-hidden rounded-2xl text-left"><span class="relative block aspect-[4/5] overflow-hidden rounded-t-2xl bg-sand-50"><img src="${image}" alt="${title}" loading="lazy" decoding="async" class="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"><span data-order-list-status class="absolute left-3 top-3 inline-flex max-w-[65%] rounded-full px-2.5 py-1.5 text-[11px] font-bold ${statusClass}">${status}</span><span class="absolute right-3 top-3 rounded-full bg-slate-950/70 px-2.5 py-1.5 text-[11px] font-semibold text-white">${condition}</span>${moreItems}</span><span class="block p-4"><span class="flex items-center justify-between gap-3 text-xs text-ink-500"><span class="truncate font-semibold text-ink-700">#${orderId}</span><span class="shrink-0">${escapeHtml(formatOrderDate(order.created_at))}</span></span><span class="mt-2 block line-clamp-2 min-h-10 font-bold text-ink-900">${title}</span><span class="mt-1 block truncate text-xs text-ink-500">${seller}</span><span class="mt-4 flex items-center justify-between gap-3 border-t border-slate-100 pt-3"><span data-order-list-total class="text-sm font-extrabold text-ink-900">${formatVND(order.total_vnd || 0)}</span><span data-order-list-points class="rounded-full bg-eco-50 px-2.5 py-1 text-[11px] font-bold text-eco-800">+${Math.max(0, Number(order.points_earned) || 0)} ĐX</span><span class="shrink-0 flex items-center gap-1 text-xs font-bold text-eco-700">Chi tiết ${renderUiIcon("arrowRight", 16)}</span></span></span></button>${reviewActions}${sellerProfileAction}</div>`;
       }
 
       function parseOrderUtc(value) {
@@ -4680,17 +4721,17 @@
           const complaintAction = item.complaint_id
             ? `<button type="button" data-complaint-id="${escapeHtml(item.complaint_id)}" onclick="openComplaintDetailFromOrder(this.dataset.complaintId)" class="min-h-11 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-800">Xem khiếu nại</button>`
             : item.can_complain
-              ? `<button type="button" data-order-id="${escapeHtml(order.order_id)}" data-product-id="${escapeHtml(item.product_id)}" onclick="openComplaintModal(this.dataset.orderId,this.dataset.productId)" class="min-h-11 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-800">⚠️ Khiếu nại</button>`
-              : `<button type="button" disabled title="${escapeHtml(item.complaint_blocked_reason || "Không thể khiếu nại sản phẩm này.")}" class="min-h-11 cursor-not-allowed rounded-xl border border-slate-200 bg-slate-100 px-3 py-2 text-xs font-semibold text-ink-500">⚠️ Khiếu nại</button>`;
+              ? `<button type="button" data-order-id="${escapeHtml(order.order_id)}" data-product-id="${escapeHtml(item.product_id)}" onclick="openComplaintModal(this.dataset.orderId,this.dataset.productId)" class="btn btn-secondary btn-sm">${renderUiIcon("alertTriangle", 16)}<span>Khiếu nại</span></button>`
+              : `<button type="button" disabled title="${escapeHtml(item.complaint_blocked_reason || "Không thể khiếu nại sản phẩm này.")}" class="btn btn-secondary btn-sm">${renderUiIcon("alertTriangle", 16)}<span>Khiếu nại</span></button>`;
           const consign = item.wardrobe_item_id && !item.reconsigned
-            ? `<button type="button" data-wardrobe-id="${escapeHtml(item.wardrobe_item_id)}" onclick="openReconsignModal(this.dataset.wardrobeId)" class="min-h-11 rounded-xl bg-eco-600 px-3 py-2 text-xs font-bold text-white">♻️ Ký gửi lại</button>`
+            ? `<button type="button" data-wardrobe-id="${escapeHtml(item.wardrobe_item_id)}" onclick="openReconsignModal(this.dataset.wardrobeId)" class="btn btn-primary min-h-11 px-3 py-2 text-xs font-bold"> ${renderUiIcon("recycle", 16)} Ký gửi lại</button>`
             : "";
           const condition = item.condition_score == null
             ? "Chưa có thông tin"
             : `${escapeHtml(item.condition_label || "Độ mới")} ${escapeHtml(item.condition_score)}%`;
           const reviewEntry = eligibleReviewFor(order, item);
           const reviewAction = reviewEntry
-            ? `<button type="button" data-order-id="${escapeHtml(order.order_id)}" data-product-id="${escapeHtml(item.product_id)}" onclick="openEligibleReviewFromButton(this)" class="min-h-11 rounded-xl border border-eco-300 bg-eco-50 px-3 py-2 text-xs font-bold text-eco-800">★ Đánh giá · còn ${escapeHtml(reviewEntry.remaining_days)} ngày</button>`
+            ? `<button type="button" data-order-id="${escapeHtml(order.order_id)}" data-product-id="${escapeHtml(item.product_id)}" onclick="openEligibleReviewFromButton(this)" class="btn btn-secondary min-h-11 border border-eco-300 bg-eco-50 px-3 py-2 text-xs font-bold text-eco-800">${renderUiIcon("star", 16, true)}Đánh giá · còn ${escapeHtml(reviewEntry.remaining_days)} ngày</button>`
             : "";
           const message = item.seller_id
             ? `<button type="button" data-product-id="${escapeHtml(item.product_id)}" onclick="openSellerConversation(this.dataset.productId)" class="min-h-11 rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-ink-700">Nhắn tin người bán</button>`
@@ -4740,13 +4781,13 @@
         const blockedComplaint = order.items.find(
           (item) => item.complaint_blocked_reason,
         );
-        return `<div class="space-y-2">${consignItem ? `<button type="button" data-wardrobe-id="${escapeHtml(consignItem.wardrobe_item_id)}" onclick="openReconsignModal(this.dataset.wardrobeId)" class="min-h-12 w-full rounded-xl bg-eco-600 px-4 py-3 text-sm font-bold text-white transition hover:bg-eco-700">+ Ký gửi lại món đồ này</button>` : `<p class="rounded-xl bg-slate-50 p-3 text-xs text-ink-500">Không có sản phẩm đủ điều kiện ký gửi lại.</p>`}${complaintItem ? `<button type="button" data-order-id="${escapeHtml(order.order_id)}" data-product-id="${escapeHtml(complaintItem.product_id)}" onclick="openComplaintModal(this.dataset.orderId,this.dataset.productId)" class="min-h-11 w-full rounded-xl border border-amber-300 px-4 py-2 text-sm font-bold text-amber-800">! Gửi khiếu nại</button>` : blockedComplaint?.complaint_id ? `<button type="button" data-complaint-id="${escapeHtml(blockedComplaint.complaint_id)}" onclick="openComplaintDetailFromOrder(this.dataset.complaintId)" class="min-h-11 w-full rounded-xl border border-amber-300 px-4 py-2 text-sm font-bold text-amber-800">Xem khiếu nại</button>` : `<button type="button" disabled title="${escapeHtml(blockedComplaint?.complaint_blocked_reason || "Đơn hàng chưa đủ điều kiện khiếu nại.")}" class="min-h-11 w-full cursor-not-allowed rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-ink-500">! Gửi khiếu nại</button>`}<div class="pt-2" data-order-actions-wrap>${orderActionsMarkup(order)}</div></div>`;
+        return `<div class="space-y-2">${consignItem ? `<button type="button" data-wardrobe-id="${escapeHtml(consignItem.wardrobe_item_id)}" onclick="openReconsignModal(this.dataset.wardrobeId)" class="btn btn-primary btn-md w-full">${renderUiIcon("recycle", 20)}<span>Ký gửi lại món đồ này</span></button>` : `<p class="rounded-xl bg-slate-50 p-3 text-xs text-ink-500">Không có sản phẩm đủ điều kiện ký gửi lại.</p>`}${complaintItem ? `<button type="button" data-order-id="${escapeHtml(order.order_id)}" data-product-id="${escapeHtml(complaintItem.product_id)}" onclick="openComplaintModal(this.dataset.orderId,this.dataset.productId)" class="btn btn-secondary btn-md w-full">${renderUiIcon("alertTriangle", 16)}<span>Gửi khiếu nại</span></button>` : blockedComplaint?.complaint_id ? `<button type="button" data-complaint-id="${escapeHtml(blockedComplaint.complaint_id)}" onclick="openComplaintDetailFromOrder(this.dataset.complaintId)" class="btn btn-secondary btn-sm w-full">Xem khiếu nại</button>` : `<button type="button" disabled title="${escapeHtml(blockedComplaint?.complaint_blocked_reason || "Đơn hàng chưa đủ điều kiện khiếu nại.")}" class="btn btn-secondary btn-md w-full">${renderUiIcon("alertTriangle", 16)}<span>Gửi khiếu nại</span></button>`}<div class="pt-2" data-order-actions-wrap>${orderActionsMarkup(order)}</div></div>`;
       }
 
       function createOrderDetailMarkup(order) {
         const orderId = escapeHtml(order.order_id);
         const breakdown = orderPaymentBreakdown(order);
-        return `<article class="space-y-5" data-order-detail-card data-order-id="${orderId}"><div class="flex flex-wrap items-center justify-between gap-3"><button type="button" onclick="returnToOrderList()" class="min-h-11 rounded-xl bg-eco-600 px-4 py-2 text-sm font-bold text-white transition hover:bg-eco-700">← Quay lại Đơn hàng đã mua</button><div class="flex flex-wrap items-center gap-2"><span class="text-sm font-bold text-ink-900">#${orderId}</span><button type="button" class="orders-copy-button min-h-10 rounded-lg px-2 text-xs font-bold" data-copy-value="${orderId}" data-copy-label="Mã đơn hàng" onclick="copyOrderValue(this)">Sao chép</button><span data-order-detail-status class="inline-flex rounded-full px-3 py-1.5 text-xs font-bold ${orderStatusBadgeClass(order.order_status)}">${escapeHtml(orderStateLabels[order.order_status] || "Đang xử lý")}</span></div></div><div class="orders-detail-layout"><div class="space-y-5"><section class="orders-detail-panel rounded-2xl p-4 sm:p-5"><div class="flex flex-wrap items-start justify-between gap-3"><div><p class="text-xs font-semibold uppercase tracking-wide text-eco-700">Tiến độ vận chuyển</p><h3 class="mt-1 text-lg font-bold text-ink-900" data-order-detail-heading>${escapeHtml(orderStateLabels[order.order_status] || "Đang xử lý")}</h3></div><div class="text-right"><p class="text-xs text-ink-500">Ngày đặt</p><p class="mt-1 text-sm font-semibold text-ink-900">${escapeHtml(formatOrderDate(order.created_at))}</p></div></div><div class="order-scene mt-4 rounded-2xl bg-gradient-to-br from-eco-50 to-sand-50" data-order-scene>${orderScene(order)}</div><p class="mt-2 text-xs font-semibold text-eco-800" data-order-countdown aria-live="polite"></p><div class="order-detail-timeline mt-3" data-order-timeline-wrap>${orderTimelineMarkup(order)}</div></section><section class="orders-detail-panel rounded-2xl p-4 sm:p-5"><div class="mb-2"><p class="text-xs font-semibold uppercase tracking-wide text-eco-700">Sản phẩm trong đơn</p><h3 class="mt-1 text-lg font-bold text-ink-900">${order.items.length} sản phẩm</h3></div><div data-order-items>${orderItemsMarkup(order)}</div></section><section class="orders-detail-panel rounded-2xl p-4 sm:p-5"><p class="text-xs font-semibold uppercase tracking-wide text-eco-700">Thông tin giao nhận</p><h3 class="mt-1 text-lg font-bold text-ink-900">Vận chuyển & người nhận</h3><div class="mt-4" data-order-shipping>${orderShippingMarkup(order)}</div></section></div><aside class="space-y-5"><section class="orders-detail-panel rounded-2xl bg-gradient-to-br from-eco-50 to-sand-50 p-5"><p class="text-xs font-bold uppercase tracking-wide text-eco-700">Điểm Xanh từ đơn hàng</p><p class="mt-2 text-3xl font-extrabold text-eco-800">+<span data-order-detail-points>${Math.max(0, Number(order.points_earned) || 0)}</span> <span class="text-base">ĐX</span></p><p class="mt-1 text-xs text-ink-600">Điểm tích lũy khi đơn hàng hoàn tất.</p></section><section class="orders-detail-panel rounded-2xl p-4 sm:p-5"><p class="text-xs font-semibold uppercase tracking-wide text-eco-700">Chi tiết thanh toán</p><dl class="mt-4 space-y-3 text-sm"><div class="flex justify-between gap-3"><dt class="text-ink-500">Tạm tính</dt><dd class="font-semibold text-ink-900" data-payment-subtotal>${formatVND(breakdown.subtotal)}</dd></div><div class="flex justify-between gap-3"><dt class="text-ink-500">Phí vận chuyển</dt><dd class="font-semibold text-ink-900" data-payment-shipping>${order.shipping_vnd == null ? "Chưa có dữ liệu" : formatVND(breakdown.shipping)}</dd></div><div class="flex justify-between gap-3"><dt class="text-ink-500">Giảm giá / Điểm Xanh</dt><dd class="font-semibold text-eco-700" data-payment-discount>−${formatVND(breakdown.discount)}</dd></div><div class="flex justify-between gap-3 border-t border-slate-100 pt-3"><dt class="font-bold text-ink-900">Tổng thanh toán</dt><dd class="font-extrabold text-ink-900" data-payment-total>${formatVND(breakdown.total)}</dd></div></dl><p class="mt-4 border-t border-slate-100 pt-3 text-xs text-ink-600"><span data-payment-method></span> · <span data-payment-status></span></p><p class="mt-2 text-[10px] text-ink-400" data-payment-data-note></p></section><section class="orders-detail-panel rounded-2xl p-4 sm:p-5"><p class="text-xs font-semibold uppercase tracking-wide text-eco-700">Hỗ trợ sau mua</p><h3 class="mt-1 text-lg font-bold text-ink-900">Bạn cần hỗ trợ?</h3><div class="mt-4" data-order-detail-actions>${orderDetailActionsMarkup(order)}</div></section></aside></div></article>`;
+        return `<article class="space-y-5" data-order-detail-card data-order-id="${orderId}"><div class="flex flex-wrap items-center justify-between gap-3"><button type="button" onclick="returnToOrderList()" class="btn btn-primary btn-md">${renderUiIcon("arrowLeft", 16)}<span>Quay lại Đơn hàng đã mua</span></button><div class="flex flex-wrap items-center gap-2"><span class="text-sm font-bold text-ink-900">#${orderId}</span><button type="button" class="orders-copy-button btn btn-tertiary btn-sm" data-copy-value="${orderId}" data-copy-label="Mã đơn hàng" onclick="copyOrderValue(this)">Sao chép</button><span data-order-detail-status class="inline-flex rounded-full px-3 py-1.5 text-xs font-bold ${orderStatusBadgeClass(order.order_status)}">${escapeHtml(orderStateLabels[order.order_status] || "Đang xử lý")}</span></div></div><div class="orders-detail-layout"><div class="space-y-5"><section class="orders-detail-panel rounded-2xl p-4 sm:p-5"><div class="flex flex-wrap items-start justify-between gap-3"><div><p class="text-xs font-semibold uppercase tracking-wide text-eco-700">Tiến độ vận chuyển</p><h3 class="mt-1 text-lg font-bold text-ink-900" data-order-detail-heading>${escapeHtml(orderStateLabels[order.order_status] || "Đang xử lý")}</h3></div><div class="text-right"><p class="text-xs text-ink-500">Ngày đặt</p><p class="mt-1 text-sm font-semibold text-ink-900">${escapeHtml(formatOrderDate(order.created_at))}</p></div></div><div class="order-scene mt-4 rounded-2xl bg-gradient-to-br from-eco-50 to-sand-50" data-order-scene>${orderScene(order)}</div><p class="mt-2 text-xs font-semibold text-eco-800" data-order-countdown aria-live="polite"></p><div class="order-detail-timeline mt-3" data-order-timeline-wrap>${orderTimelineMarkup(order)}</div></section><section class="orders-detail-panel rounded-2xl p-4 sm:p-5"><div class="mb-2"><p class="text-xs font-semibold uppercase tracking-wide text-eco-700">Sản phẩm trong đơn</p><h3 class="mt-1 text-lg font-bold text-ink-900">${order.items.length} sản phẩm</h3></div><div data-order-items>${orderItemsMarkup(order)}</div></section><section class="orders-detail-panel rounded-2xl p-4 sm:p-5"><p class="text-xs font-semibold uppercase tracking-wide text-eco-700">Thông tin giao nhận</p><h3 class="mt-1 text-lg font-bold text-ink-900">Vận chuyển & người nhận</h3><div class="mt-4" data-order-shipping>${orderShippingMarkup(order)}</div></section></div><aside class="space-y-5"><section class="orders-detail-panel rounded-2xl bg-gradient-to-br from-eco-50 to-sand-50 p-5"><p class="text-xs font-bold uppercase tracking-wide text-eco-700">Điểm Xanh từ đơn hàng</p><p class="mt-2 text-3xl font-extrabold text-eco-800">+<span data-order-detail-points>${Math.max(0, Number(order.points_earned) || 0)}</span> <span class="text-base">ĐX</span></p><p class="mt-1 text-xs text-ink-600">Điểm tích lũy khi đơn hàng hoàn tất.</p></section><section class="orders-detail-panel rounded-2xl p-4 sm:p-5"><p class="text-xs font-semibold uppercase tracking-wide text-eco-700">Chi tiết thanh toán</p><dl class="mt-4 space-y-3 text-sm"><div class="flex justify-between gap-3"><dt class="text-ink-500">Tạm tính</dt><dd class="font-semibold text-ink-900" data-payment-subtotal>${formatVND(breakdown.subtotal)}</dd></div><div class="flex justify-between gap-3"><dt class="text-ink-500">Phí vận chuyển</dt><dd class="font-semibold text-ink-900" data-payment-shipping>${order.shipping_vnd == null ? "Chưa có dữ liệu" : formatVND(breakdown.shipping)}</dd></div><div class="flex justify-between gap-3"><dt class="text-ink-500">Giảm giá / Điểm Xanh</dt><dd class="font-semibold text-eco-700" data-payment-discount>−${formatVND(breakdown.discount)}</dd></div><div class="flex justify-between gap-3 border-t border-slate-100 pt-3"><dt class="font-bold text-ink-900">Tổng thanh toán</dt><dd class="font-extrabold text-ink-900" data-payment-total>${formatVND(breakdown.total)}</dd></div></dl><p class="mt-4 border-t border-slate-100 pt-3 text-xs text-ink-600"><span data-payment-method></span> · <span data-payment-status></span></p><p class="mt-2 text-[10px] text-ink-400" data-payment-data-note></p></section><section class="orders-detail-panel rounded-2xl p-4 sm:p-5"><p class="text-xs font-semibold uppercase tracking-wide text-eco-700">Hỗ trợ sau mua</p><h3 class="mt-1 text-lg font-bold text-ink-900">Bạn cần hỗ trợ?</h3><div class="mt-4" data-order-detail-actions>${orderDetailActionsMarkup(order)}</div></section></aside></div></article>`;
       }
 
       function copyOrderValue(button) {
@@ -4970,7 +5011,7 @@
           const note = step.querySelector("[data-stage-note]");
           if (note) note.textContent = entry?.note || "";
           const dot = step.querySelector("[data-stage-dot]");
-          if (dot) dot.textContent = index < currentIndex ? "✓" : "";
+          if (dot) dot.innerHTML = index < currentIndex ? renderUiIcon("check", 16) : "";
         });
         const progress = wrap.querySelector("[data-timeline-progress]");
         if (progress) progress.style.transform = `scaleX(${Math.max(0, currentIndex) / 5})`;
@@ -5073,7 +5114,7 @@
             document.activeElement instanceof HTMLElement
               ? document.activeElement
               : null;
-          modal.innerHTML = `<section class="max-h-[94vh] w-full max-w-lg overflow-y-auto rounded-3xl bg-white p-5 shadow-2xl sm:p-7" role="dialog" aria-modal="true" aria-labelledby="simulated-payment-title"><div class="mb-4 rounded-xl border border-amber-300 bg-amber-50 p-3 text-center text-sm font-bold text-amber-900">Môi trường mô phỏng — không thu tiền thật</div><div class="flex items-start justify-between gap-3"><div><h2 id="simulated-payment-title" class="text-xl font-bold text-ink-900">Cổng thanh toán mô phỏng</h2><p class="mt-1 text-xs text-ink-600">Đơn #${escapeHtml(order.order_id)}</p></div><button type="button" class="min-h-11 min-w-11 rounded-xl bg-slate-100 text-xl" onclick="closeSimulatedPayment()" aria-label="Đóng">×</button></div><div class="mt-4 rounded-2xl bg-eco-50 p-4 text-center"><p class="text-xs text-ink-600">Số tiền mô phỏng</p><p class="text-2xl font-bold text-eco-800">${formatVND(order.total_vnd || 0)}</p><p id="simulated-payment-countdown" class="mt-1 text-xs font-semibold text-rose-700"></p></div>${transfer ? `<div class="mt-5 grid justify-items-center gap-3">${simulatedQrMarkup(orderId)}<p class="text-xs text-ink-600">QR minh họa · không quét bằng ứng dụng ngân hàng</p><div class="w-full rounded-xl bg-slate-50 p-4 text-sm"><p>Ngân hàng: <b>Ngân hàng Mô phỏng</b></p><p>Số tài khoản: <b>0000 1234 5678</b></p><p>Chủ tài khoản: <b>RELOOP DEMO</b></p><p>Nội dung: <b>RELOOP ${escapeHtml(order.order_id)}</b></p></div></div>` : `<div class="mt-5 space-y-3"><label class="block text-sm font-semibold">Chọn ví mô phỏng<select id="simulated-wallet-select" class="mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3"><option>MoMo (mô phỏng)</option><option>ZaloPay (mô phỏng)</option><option>ShopeePay (mô phỏng)</option></select></label><label class="block text-sm font-semibold">Mã OTP demo<input id="simulated-otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" class="mt-1 min-h-11 w-full rounded-xl border border-slate-300 px-3" placeholder="Nhập 123456"/></label><p class="text-xs text-ink-500">OTP minh họa: 123456. Không nhập OTP thật.</p></div>`}<p id="simulated-payment-error" class="mt-3 min-h-5 text-sm text-rose-700" role="alert"></p><div class="mt-3 grid gap-2 sm:grid-cols-2"><button type="button" id="simulated-payment-submit" class="min-h-11 rounded-xl bg-eco-700 px-4 py-3 text-sm font-bold text-white" onclick="submitSimulatedPayment()">Tôi đã chuyển khoản</button><button type="button" id="simulated-payment-fail" class="min-h-11 rounded-xl border border-rose-300 px-4 py-3 text-sm font-semibold text-rose-700" onclick="simulatePaymentFailure()">Mô phỏng thất bại</button></div><button type="button" class="mt-3 min-h-11 w-full rounded-xl text-sm text-ink-600 underline" onclick="closeSimulatedPayment()">Đóng, thanh toán sau</button></section>`;
+          modal.innerHTML = `<section class="max-h-[94vh] w-full max-w-lg overflow-y-auto rounded-3xl bg-white p-5 shadow-2xl sm:p-7" role="dialog" aria-modal="true" aria-labelledby="simulated-payment-title"><div class="mb-4 rounded-xl border border-amber-300 bg-amber-50 p-3 text-center text-sm font-bold text-amber-900">Môi trường mô phỏng — không thu tiền thật</div><div class="flex items-start justify-between gap-3"><div><h2 id="simulated-payment-title" class="text-xl font-bold text-ink-900">Cổng thanh toán mô phỏng</h2><p class="mt-1 text-xs text-ink-600">Đơn #${escapeHtml(order.order_id)}</p></div><button type="button" class="btn btn-icon btn-tertiary" onclick="closeSimulatedPayment()" aria-label="Đóng" title="Đóng">${renderUiIcon("close")}</button></div><div class="mt-4 rounded-2xl bg-eco-50 p-4 text-center"><p class="text-xs text-ink-600">Số tiền mô phỏng</p><p class="text-2xl font-bold text-eco-800">${formatVND(order.total_vnd || 0)}</p><p id="simulated-payment-countdown" class="mt-1 text-xs font-semibold text-rose-700"></p></div>${transfer ? `<div class="mt-5 grid justify-items-center gap-3">${simulatedQrMarkup(orderId)}<p class="text-xs text-ink-600">QR minh họa · không quét bằng ứng dụng ngân hàng</p><div class="w-full rounded-xl bg-slate-50 p-4 text-sm"><p>Ngân hàng: <b>Ngân hàng Mô phỏng</b></p><p>Số tài khoản: <b>0000 1234 5678</b></p><p>Chủ tài khoản: <b>RELOOP DEMO</b></p><p>Nội dung: <b>RELOOP ${escapeHtml(order.order_id)}</b></p></div></div>` : `<div class="mt-5 space-y-3"><label class="block text-sm font-semibold">Chọn ví mô phỏng<select id="simulated-wallet-select" class="mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3"><option>MoMo (mô phỏng)</option><option>ZaloPay (mô phỏng)</option><option>ShopeePay (mô phỏng)</option></select></label><label class="block text-sm font-semibold">Mã OTP demo<input id="simulated-otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" class="mt-1 min-h-11 w-full rounded-xl border border-slate-300 px-3" placeholder="Nhập 123456"/></label><p class="text-xs text-ink-500">OTP minh họa: 123456. Không nhập OTP thật.</p></div>`}<p id="simulated-payment-error" class="mt-3 min-h-5 text-sm text-rose-700" role="alert"></p><div class="mt-3 grid gap-2 sm:grid-cols-2"><button type="button" id="simulated-payment-submit" class="btn btn-primary min-h-11 px-4 py-3 text-sm font-bold" onclick="submitSimulatedPayment()">Tôi đã chuyển khoản</button><button type="button" id="simulated-payment-fail" class="btn btn-danger min-h-11 px-4 py-3 text-sm font-semibold" onclick="simulatePaymentFailure()">Mô phỏng thất bại</button></div><button type="button" class="btn btn-tertiary mt-3 min-h-11 w-full text-sm underline" onclick="closeSimulatedPayment()">Đóng, thanh toán sau</button></section>`;
           document.body.appendChild(modal);
           document.body.classList.add("modal-open");
           modal.addEventListener("click", (event) => {
@@ -5504,7 +5545,7 @@
         panel.innerHTML = `
           <div class="space-y-5">
             <div class="flex flex-wrap items-center justify-between gap-3">
-              <button type="button" onclick="closeComplaintDetail()" class="min-h-11 rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-ink-700">← Danh sách khiếu nại</button>
+              <button type="button" onclick="closeComplaintDetail()" class="btn btn-secondary btn-sm">${renderUiIcon("arrowLeft", 16)}<span>Danh sách khiếu nại</span></button>
               <div class="flex items-center gap-2">${complaintStatusBadge(complaint.status)}<span class="text-xs text-ink-500">#${escapeHtml(complaint.id)}</span></div>
             </div>
             <div class="grid gap-4 lg:grid-cols-2">
@@ -5833,7 +5874,7 @@
           </div>
           <div class="grid grid-cols-2 gap-3">
             <div class="rounded-2xl bg-sand-50 p-3 border border-sand-200 space-y-2">
-              <span class="inline-block px-2 py-0.5 rounded-md bg-ink-900 text-white text-[10px] font-bold">✓ Có sẵn trong Tủ đồ</span>
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-ink-900 text-white text-[10px] font-bold">${renderUiIcon("check", 16)}Có sẵn trong Tủ đồ</span>
               <img src="${escapeHtml(normalizeProductImage(set.owned.image_url))}" alt="${escapeHtml(set.owned.name)}" loading="lazy" decoding="async" class="w-full h-32 object-cover rounded-xl" />
               <p class="text-xs font-bold text-ink-900 line-clamp-1">${escapeHtml(set.owned.name)}</p>
             </div>
@@ -6844,7 +6885,7 @@
             : state.vouchers
                 .map(
                   (v) =>
-                    `<div class="px-3 py-2 rounded-xl bg-eco-50 border border-eco-200 text-eco-800 font-semibold flex justify-between"><span>🎟️ ${escapeHtml(v.code)}</span><span>-${formatVND(v.discount_amount)}</span></div>`,
+                    `<div class="px-3 py-2 rounded-xl bg-eco-50 border border-eco-200 text-eco-800 font-semibold flex justify-between"><span class="inline-flex items-center gap-2">${renderUiIcon("ticket", 16)}${escapeHtml(v.code)}</span><span>-${formatVND(v.discount_amount)}</span></div>`,
                 )
                 .join("");
 
@@ -6867,8 +6908,8 @@
                 <h4 class="font-bold text-base text-ink-900">${escapeHtml(p.title)}</h4>
                 <p class="text-xs text-ink-600 mt-0.5">${escapeHtml(p.desc)}</p>
               </div>
-              <button onclick="donateToCharity(this.dataset.projectId)" data-project-id="${escapeHtml(p.id)}" class="charity-donate-button px-4 py-2 rounded-xl bg-eco-600 hover:bg-eco-700 text-white text-xs font-semibold shrink-0 transition">
-                🌱 Góp 100 ĐX (25.000đ)
+              <button onclick="donateToCharity(this.dataset.projectId)" data-project-id="${escapeHtml(p.id)}" class="btn btn-primary charity-donate-button px-4 py-2 text-xs shrink-0 transition">
+                ${renderUiIcon("leaf", 16)} Góp 100 ĐX (25.000đ)
               </button>
             </div>
             <div class="space-y-1">
