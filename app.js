@@ -4026,6 +4026,20 @@
 
       async function submitNewListing(e) {
         e.preventDefault();
+        const submitButton = document.getElementById("sell-submit-button");
+        if (submitButton.disabled) return;
+        submitButton.disabled = true;
+        submitButton.textContent = "Đang đăng lên gian hàng";
+
+        try {
+          await submitNewListingRequest();
+        } finally {
+          submitButton.disabled = false;
+          submitButton.textContent = "Xác nhận đăng lên gian hàng";
+        }
+      }
+
+      async function submitNewListingRequest() {
         if (!state.token) {
           showToast(
             "Vui lòng đăng nhập trước khi đăng bán sản phẩm.",
@@ -4082,11 +4096,6 @@
           return;
         }
 
-        const submitButton = document.getElementById("sell-submit-button");
-        submitButton.disabled = true;
-        submitButton.textContent = "Đang đăng...";
-
-        let savedToBackend = false;
         let backendProductId = null;
         try {
           const result = await apiFetch("/api/products", {
@@ -4106,11 +4115,8 @@
               image_url: payload.image_url,
             }),
           });
-          savedToBackend = true;
           backendProductId = result.product_id || null;
         } catch (err) {
-          submitButton.disabled = false;
-          submitButton.textContent = "Xác nhận đăng lên gian hàng";
           if (err.status === 401) {
             state.token = null;
             localStorage.removeItem("reloop_token");
@@ -4132,9 +4138,6 @@
           }
           return;
         }
-
-        submitButton.disabled = false;
-        submitButton.textContent = "Xác nhận đăng lên gian hàng";
 
         const newProduct = {
           id: backendProductId || `p-new-${Date.now()}`,
@@ -6995,6 +6998,27 @@
         box.scrollTop = box.scrollHeight;
       }
 
+      function appendChatTypingIndicator() {
+        const box = document.getElementById("chat-messages");
+        const indicator = document.createElement("div");
+        indicator.className =
+          "chat-typing-indicator max-w-[90%] bg-white border border-slate-200 text-ink-800 p-3 rounded-2xl rounded-tl-none shadow-2xs";
+        indicator.setAttribute("role", "status");
+        indicator.setAttribute("aria-label", "AI đang soạn câu trả lời");
+
+        const dots = document.createElement("span");
+        dots.className = "typing-indicator-dots";
+        dots.setAttribute("aria-hidden", "true");
+        for (let index = 0; index < 3; index += 1) {
+          dots.appendChild(document.createElement("span"));
+        }
+
+        indicator.appendChild(dots);
+        box.appendChild(indicator);
+        box.scrollTop = box.scrollHeight;
+        return indicator;
+      }
+
       async function askQuickQuestion(question) {
         toggleChat(true);
         appendChatBubble(question, "user");
@@ -7012,6 +7036,7 @@
       }
 
       async function sendChatToAI(message) {
+        const typingIndicator = appendChatTypingIndicator();
         try {
           const res = await apiFetch("/api/ai/chat", {
             method: "POST",
@@ -7035,6 +7060,8 @@
             `Không thể nhận câu trả lời từ AI: ${error.message}`,
             "ai",
           );
+        } finally {
+          typingIndicator.remove();
         }
       }
 
