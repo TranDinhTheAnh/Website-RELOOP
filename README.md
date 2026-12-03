@@ -14,7 +14,7 @@ uvicorn reloop_backend:app --port 8000
 
 Tài khoản Minh Anh chỉ còn là dữ liệu mẫu, không thể đăng nhập. Session token được lưu dưới dạng hash; token cũ được chuyển đổi khi khởi động, và endpoint đăng xuất thu hồi phiên hiện tại. Backend giới hạn 10 lần đăng nhập sai cho mỗi email trong 15 phút. Các kết nối SQLite bật kiểm tra khóa ngoại.
 
-`RELOOP_CORS_ORIGINS` là danh sách origin được phép, phân cách bằng dấu phẩy. Mặc định gồm website Render, `https://reloop.help`, `https://www.reloop.help` và `localhost`/`127.0.0.1:8080`; khi đặt biến này trên Render, hãy giữ các origin frontend cần dùng trong danh sách tùy chỉnh. CORS không bật cookie credentials.
+`RELOOP_CORS_ORIGINS` là danh sách origin được phép, phân cách bằng dấu phẩy. Mặc định gồm website Render, `https://reloop.help`, `https://www.reloop.help` và `localhost`/`127.0.0.1:8080`; các origin `localhost` và `127.0.0.1` ở cổng bất kỳ cũng được phép để hỗ trợ máy chủ phát triển như VS Code Live Server. Khi đặt biến này trên Render, hãy giữ các origin frontend cần dùng trong danh sách tùy chỉnh. CORS không bật cookie credentials.
 
 `ORDER_SIMULATION_ENABLED` mặc định là `1`, cho phép mô phỏng trạng thái giao hàng của đơn cũ và chặng giao sau khi người bán bàn giao; đặt `0` để tắt. `ORDER_SIM_STEP_SECONDS` điều chỉnh thời gian mỗi bước mô phỏng (được giới hạn trong khoảng 20–30 giây). `PLATFORM_FEE_RATE` mặc định là `0.05` và cấu hình tỷ lệ phí sàn được trừ khỏi sổ người bán khi đơn hoàn tất.
 
