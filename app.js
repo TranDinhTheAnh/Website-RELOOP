@@ -779,6 +779,28 @@
         }
       }
 
+      function setAuthPasswordVisibility(isVisible) {
+        const passInput = document.getElementById("auth-password");
+        const toggle = document.getElementById("auth-password-toggle");
+        const label = isVisible ? "Ẩn mật khẩu" : "Hiện mật khẩu";
+
+        passInput.type = isVisible ? "text" : "password";
+        toggle.setAttribute("aria-label", label);
+        toggle.setAttribute("title", label);
+        toggle.setAttribute("aria-pressed", String(isVisible));
+        document
+          .getElementById("auth-password-eye")
+          .classList.toggle("hidden", isVisible);
+        document
+          .getElementById("auth-password-eye-off")
+          .classList.toggle("hidden", !isVisible);
+      }
+
+      function toggleAuthPasswordVisibility() {
+        const passInput = document.getElementById("auth-password");
+        setAuthPasswordVisibility(passInput.type === "password");
+      }
+
       function openAuthModal(mode = "login", preserveInputs = false) {
         currentAuthMode = mode;
         showAuthError("");
@@ -788,6 +810,7 @@
         const emailInput = document.getElementById("auth-email");
         const passInput = document.getElementById("auth-password");
         const passwordField = document.getElementById("auth-password-field");
+        setAuthPasswordVisibility(false);
         const modeTabs = document.getElementById("auth-mode-tabs");
         const forgotLink = document.getElementById("forgot-password-link");
         const forgotBackLink = document.getElementById(
@@ -854,6 +877,7 @@
 
       function closeAuthModal() {
         showAuthError("");
+        setAuthPasswordVisibility(false);
         document.getElementById("auth-modal").classList.add("hidden");
       }
 
