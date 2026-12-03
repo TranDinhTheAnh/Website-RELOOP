@@ -622,13 +622,7 @@
               "Đã kiểm định chất lượng bởi hệ thống AI RE:LOOP.",
           }));
 
-          state.products =
-            mapped.length >= 15
-              ? mapped
-              : [
-                  ...mapped,
-                  ...buildFallbackCatalog().slice(0, 15 - mapped.length),
-                ];
+          state.products = mapped;
 
           if (state.token) {
             try {
